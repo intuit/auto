@@ -1,11 +1,26 @@
 /* eslint-disable no-await-in-loop */
 
 import endent from "endent";
-import { prompt } from "enquirer";
+import {
+  cancel,
+  confirm,
+  group,
+  intro,
+  isCancel,
+  log,
+  multiselect,
+  note,
+  outro,
+  password,
+  select,
+  text,
+} from "@clack/prompts";
+import chalk from "chalk";
 import { AsyncSeriesBailHook, AsyncSeriesWaterfallHook } from "tapable";
 
 import { makeInteractiveInitHooks } from "./utils/make-hooks";
 import SEMVER, { defaultLabels, type ILabelDefinition } from "./semver";
+import { findPaletteColor, labelPalette, leastUsedColor } from "./label-colors";
 import { loadPlugin } from "./utils/load-plugins";
 import type { ILogger } from "./utils/logger";
 import { readFileSync, writeFileSync } from "fs";
@@ -14,20 +29,31 @@ import type {
   RepoInformation,
   AuthorInformation,
   PluginConfig,
-  GithubInformation,
 } from "./types";
 
 // const writeFile = promisify(fs.writeFile);
 
-interface Confirmation {
-  /** Whether the user confirmed the question */
-  confirmed: boolean;
+/** Shown when the user cancels a question */
+const cancelMessage = "Setup cancelled before the configuration was written.";
+
+/** Stop init without writing the configuration */
+function exitOnCancel(): never {
+  cancel(cancelMessage);
+  process.exit(1);
 }
 
-interface InputResponse<T = "string"> {
-  /** he value of the input prompt */
-  value: T;
+/** The user's answer, or stop init if they cancelled the question */
+function answer<T>(value: T): Exclude<T, symbol> {
+  if (isCancel(value)) {
+    exitOnCancel();
+  }
+
+  return value as Exclude<T, symbol>;
 }
+
+/** Reject an empty answer */
+const required = (value?: string) =>
+  value?.trim() ? undefined : "This is required";
 
 export interface InteractiveInitHooks {
   /** Override where/how the rc file is written */
@@ -51,189 +77,273 @@ export interface InteractiveInitHooks {
   >;
 }
 
-/** Get label configuration from the user. */
-async function getLabel(label?: ILabelDefinition) {
-  interface LabelResponse {
-    /** Response value */
-    value: {
-      /** Snippet values */
-      values: ILabelDefinition;
-    };
+/** The release type picker's value for "No release type" */
+const noReleaseType = "";
+
+/** A choice in the release type picker */
+type ReleaseTypeChoice =
+  | NonNullable<ILabelDefinition["releaseType"]>
+  | typeof noReleaseType;
+
+/** The release types to choose from for a label, in the order shown */
+const releaseTypes: Array<{
+  value: ReleaseTypeChoice;
+  label: string;
+  hint: string;
+}> = [
+  {
+    value: noReleaseType,
+    label: "No release type",
+    hint: "doesn't change the version",
+  },
+  { value: SEMVER.major, label: "major", hint: "bumps the major version" },
+  { value: SEMVER.minor, label: "minor", hint: "bumps the minor version" },
+  { value: SEMVER.patch, label: "patch", hint: "bumps the patch version" },
+  {
+    value: "none",
+    label: "none",
+    hint: "no release if a PR has only labels like this",
+  },
+  { value: "skip", label: "skip", hint: "skips the release when merged" },
+  {
+    value: "release",
+    label: "release",
+    hint: 'releases when merged, if releases need the "release" label',
+  },
+];
+
+/** The color picker's value for "Custom…" */
+const customColor = "custom";
+
+/** A small block in a color, for the pickers */
+const swatch = (color?: string) => (color ? chalk.hex(color)("■") : " ");
+
+/** Ask for a label's color: one from the palette, or a custom hex */
+async function getColor(initial?: string) {
+  const fromPalette = findPaletteColor(initial);
+  const choice = answer(
+    await select({
+      message: "Color",
+      options: [
+        ...labelPalette.map(({ name, hex }) => ({
+          value: hex,
+          label: `${swatch(hex)} ${name}`,
+          hint: hex,
+        })),
+        { value: customColor, label: "Custom…" },
+      ],
+      initialValue: fromPalette?.hex ?? (initial ? customColor : undefined),
+    })
+  );
+
+  if (choice !== customColor) {
+    return choice;
   }
 
-  // @ts-expect-error enquirer types `validate` as taking a string, but snippet prompts pass their state
-  const response = await prompt<LabelResponse>({
-    type: "snippet",
-    name: "value",
-    message: label ? `Edit "${label.name}" label:` : "Add a label:",
-    template: label
-      ? endent`{
-          name: #{name:${label.name}},
-          ${
-            label.changelogTitle
-              ? `changelogTitle: #{changelogTitle:${label.changelogTitle}},`
-              : ""
-          }
-          description: #{description:${label.description}},
-          releaseType: #{releaseType:${label.releaseType}}
-          color: #{color:${label.color}}
-        }`
-      : endent`{
-          name: #{name},
-          changelogTitle: #{changelogTitle},
-          description: #{description},
-          releaseType: #{releaseType},
-          color: #{color}
-        }`,
-    /** Check if returned config is valid */
-    validate: (state: {
-      /** The result of the prompt */
-      values: ILabelDefinition;
-    }) => {
-      if (!state.values.name) {
-        return "name is required for new label";
-      }
+  const hex = answer(
+    await text({
+      message: "Hex color",
+      placeholder: "#1F6FEB",
+      initialValue: fromPalette ? undefined : initial,
+      validate: (value) =>
+        /^#?[0-9a-f]{6}$/i.test(value?.trim() ?? "")
+          ? undefined
+          : "Use a hex color like #1F6FEB",
+    })
+  ).trim();
 
-      const releaseTypes = [
-        SEMVER.major,
-        SEMVER.minor,
-        SEMVER.patch,
-        "none",
-        "skip",
-        "release",
-      ];
-
-      if (
-        state.values.releaseType &&
-        !releaseTypes.includes(state.values.releaseType)
-      ) {
-        return `Release type can only be one of the following: ${releaseTypes.join(
-          ", "
-        )}`;
-      }
-
-      return true;
-    },
-  });
-
-  return response.value.values;
+  return hex.startsWith("#") ? hex : `#${hex}`;
 }
+
+/** The text without surrounding space, or undefined if nothing's left */
+const optional = (value?: string) => value?.trim() || undefined;
+
+/**
+ * Ask for a label's fields. An edit starts on the label's current values, and
+ * a new label starts blank. Both start on the color given.
+ */
+async function getLabel(current: ILabelDefinition | undefined, color?: string) {
+  const answers = await group(
+    {
+      name: () =>
+        text({
+          message: "Name",
+          initialValue: current?.name,
+          validate: (value) =>
+            value?.trim() ? undefined : "A label needs a name",
+        }),
+      changelogTitle: () =>
+        !current || current.changelogTitle
+          ? text({
+              message: current
+                ? "Changelog title"
+                : "Changelog title (optional)",
+              initialValue: current?.changelogTitle,
+            })
+          : undefined,
+      description: () =>
+        text({
+          message: current ? "Description" : "Description (optional)",
+          initialValue: current?.description,
+        }),
+      releaseType: () =>
+        select<ReleaseTypeChoice>({
+          message: "Release type",
+          options: releaseTypes,
+          initialValue: current?.releaseType ?? noReleaseType,
+        }),
+      color: () => getColor(color),
+    },
+    { onCancel: exitOnCancel }
+  );
+
+  const label: ILabelDefinition = { name: answers.name.trim() };
+  const changelogTitle = optional(answers.changelogTitle);
+  const description = optional(answers.description);
+
+  if (changelogTitle) {
+    label.changelogTitle = changelogTitle;
+  }
+
+  if (description) {
+    label.description = description;
+  }
+
+  if (answers.releaseType !== noReleaseType) {
+    label.releaseType = answers.releaseType;
+  }
+
+  label.color = answers.color;
+
+  return label;
+}
+
+/** Whether an edit changed anything about a label */
+const isChanged = (before: ILabelDefinition, after: ILabelDefinition) =>
+  (["name", "changelogTitle", "description", "releaseType"] as const).some(
+    (key) => before[key] !== after[key]
+  ) || before.color?.toLowerCase() !== after.color?.toLowerCase();
 
 /** Get any custom labels from the user */
-async function getAdditionalLabels() {
+async function getAdditionalLabels(inUse: ILabelDefinition[]) {
   const labels: ILabelDefinition[] = [];
 
-  let addLabels = await prompt<Confirmation>({
-    type: "confirm",
-    name: "confirmed",
-    message: "Would you like to add more labels?",
-    initial: "no",
-  });
+  let addLabel = answer(
+    await confirm({
+      message: "Would you like to add your own labels?",
+      initialValue: false,
+    })
+  );
 
-  while (addLabels.confirmed) {
-    labels.push(await getLabel());
+  while (addLabel) {
+    log.step("New label");
+    labels.push(
+      await getLabel(undefined, leastUsedColor([...inUse, ...labels]))
+    );
 
-    addLabels = await prompt<Confirmation>({
-      type: "confirm",
-      name: "confirmed",
-      message: "Would you like to add another label?",
-      initial: "no",
-    });
+    addLabel = answer(
+      await confirm({
+        message: "Would you like to add another label?",
+        initialValue: false,
+      })
+    );
   }
 
   return labels;
 }
 
-/** Get default label overrides */
+/** Ask which default labels to customize, and get the changed ones by name */
 async function getCustomizedDefaultLabels() {
-  const labels: ILabelDefinition[] = [];
-  const addLabels = await prompt<Confirmation>({
-    type: "confirm",
-    name: "confirmed",
-    message: "Would you like to customize the default labels?",
-    initial: "no",
-  });
+  const picked = answer(
+    await multiselect({
+      message: "Which default labels would you like to customize? (optional)",
+      options: defaultLabels.map((label) => ({
+        value: label.name,
+        label: `${swatch(label.color)} ${label.name}`,
+        hint: label.description,
+      })),
+      required: false,
+    })
+  );
+  const edits = new Map<string, ILabelDefinition>();
 
-  if (addLabels.confirmed) {
-    await defaultLabels.reduce(async (last, defaultLabel) => {
-      await last;
-      const newLabel = await getLabel(defaultLabel);
+  for (const defaultLabel of defaultLabels) {
+    if (picked.includes(defaultLabel.name)) {
+      log.step(`Editing the "${defaultLabel.name}" label`);
+      const label = await getLabel(defaultLabel, defaultLabel.color);
 
-      if (JSON.stringify(newLabel) !== JSON.stringify(defaultLabel)) {
-        labels.push({ ...newLabel, overwrite: true });
+      if (isChanged(defaultLabel, label)) {
+        edits.set(defaultLabel.name, label);
       }
-    }, Promise.resolve());
+    }
   }
 
-  return labels;
+  return edits;
 }
+
+/** The publishing plugins to choose from, in the order shown */
+const publishingPlugins = [
+  { value: "brew", label: "Homebrew" },
+  { value: "chrome", label: "Chrome Web Store" },
+  { value: "cocoapod", label: "CocoaPods" },
+  { value: "crates", label: "Rust Crate" },
+  { value: "gem", label: "Ruby Gem" },
+  { value: "git-tag", label: "Git Tag" },
+  { value: "Gradle", label: "Gradle" },
+  { value: "maven", label: "Maven" },
+  { value: "npm", label: "npm" },
+];
+
+/** The other plugins to choose from, in the order shown */
+const otherPlugins = [
+  {
+    value: "all-contributors",
+    label: "All Contributors",
+    hint: "Automatically add contributors as changelogs are produced",
+  },
+  {
+    value: "conventional-commits",
+    label: "Conventional Commits",
+    hint: "Parse conventional commit messages",
+  },
+  {
+    value: "first-time-contributor",
+    label: "First Time Contributor",
+    hint: "Thank first time contributors for their work right in your release notes",
+  },
+  { value: "jira", label: "Jira", hint: "Include Jira story information" },
+  { value: "released", label: "Released", hint: "Mark PRs as released" },
+  {
+    value: "slack",
+    label: "Slack",
+    hint: "Post your release notes to a Slack channel",
+  },
+  {
+    value: "twitter",
+    label: "Twitter",
+    hint: "Post tweets after a release is made",
+  },
+];
 
 /** Get the plugins the user wants to use */
 async function getPlugins() {
-  const releasePlugins = {
-    Homebrew: "brew",
-    "Chrome Web Store": "chrome",
-    Cocoapod: "cocoapod",
-    "Rust Crate": "crates",
-    "Ruby Gem": "gem",
-    "Git Tag": "git-tag",
-    Gradle: "Gradle",
-    Maven: "maven",
-    npm: "npm",
-  };
+  const publishingPlugin = answer(
+    await select({
+      message:
+        "Which publishing plugin should auto use to publish your project?",
+      options: publishingPlugins,
+    })
+  );
 
-  const releasePlugin = await prompt<InputResponse>({
-    type: "select",
-    name: "value",
-    required: true,
-    message:
-      "What package manager plugin would you like to publish your project with?",
-    choices: Object.keys(releasePlugins),
-  });
+  const plugins = answer(
+    await multiselect({
+      message: "Which other plugins would you like to use? (optional)",
+      options: otherPlugins,
+      required: false,
+    })
+  );
 
-  const featurePlugin = await prompt<InputResponse<string[]>>({
-    type: "multiselect",
-    name: "value",
-    required: true,
-    message: "What other plugins would you like to use?",
-    choices: [
-      {
-        name: "all-contributors",
-        message:
-          "All Contributors - Automatically add contributors as changelogs are produced",
-      },
-      {
-        name: "conventional-commits",
-        message: "Conventional Commits - Parse conventional commit messages",
-      },
-      {
-        name: "first-time-contributor",
-        message:
-          "First Time Contributor - Thank first time contributors for their work right in your release notes",
-      },
-      {
-        name: "jira",
-        message: "Jira - Include Jira story information",
-      },
-      {
-        name: "released",
-        message: "Released - Mark PRs as released",
-      },
-      {
-        name: "slack",
-        message: "Slack - Post your release notes to a slack channel",
-      },
-      {
-        name: "twitter",
-        message: "Twitter - Post tweets after a release is made",
-      },
-    ],
-  });
-
-  return [
-    releasePlugins[releasePlugin.value as keyof typeof releasePlugins],
-    ...featurePlugin.value,
-  ];
+  return [publishingPlugin, ...plugins];
 }
 
 /** Get env vars, create .env file, add to .gitignore */
@@ -254,31 +364,26 @@ async function createEnv(hook: InteractiveInitHooks["createEnv"]) {
     return;
   }
 
-  const shouldCreateEnv = await prompt<Confirmation>({
-    type: "confirm",
-    name: "confirmed",
-    message:
-      "Would you like to create an .env file? This makes it easy to test and use auto locally.",
-    initial: "yes",
-  });
+  const shouldCreateEnv = answer(
+    await confirm({
+      message:
+        "Would you like to create an .env file? This makes it easy to test and use auto locally.",
+      initialValue: true,
+    })
+  );
 
-  if (!shouldCreateEnv.confirmed) {
+  if (!shouldCreateEnv) {
     return;
   }
 
   // Get user input for each variable
-  await env.reduce(async (last, envVar) => {
-    await last;
+  for (const envVar of env) {
+    const token = answer(
+      await password({ message: envVar.message, validate: required })
+    );
 
-    const token = await prompt<InputResponse>({
-      type: "input",
-      name: "value",
-      message: envVar.message,
-      required: true,
-    });
-
-    currentEnv += `${envVar.variable}=${token.value}\n`;
-  }, Promise.resolve());
+    currentEnv += `${envVar.variable}=${token}\n`;
+  }
 
   writeFileSync(".env", currentEnv);
 
@@ -295,14 +400,6 @@ async function createEnv(hook: InteractiveInitHooks["createEnv"]) {
     writeFileSync(".gitignore", gitIgnore ? `${gitIgnore}\n.env\n` : `.env\n`);
   }
 }
-
-type SnippetResponse<Key extends string, ResponseValue> = Record<
-  Key,
-  {
-    /** The response from the user */
-    values: ResponseValue;
-  }
->;
 
 /**
  * Parse the gitlog for commits that are PRs and attach their labels.
@@ -325,36 +422,43 @@ export default class InteractiveInit {
   }
 
   /** Run a prompt to get the author information */
-  async getAuthorInformation() {
-    const response = await prompt<SnippetResponse<"author", AuthorInformation>>(
+  async getAuthorInformation(): Promise<AuthorInformation> {
+    return group(
       {
-        type: "snippet",
-        name: "author",
-        message: `What git user would you like to make commits with?`,
-        required: true,
-        template: endent`
-        Name:   #{name} 
-        Email:  #{email}`,
-      }
+        name: () =>
+          text({
+            message: "What name should auto commit with?",
+            validate: required,
+          }),
+        email: () =>
+          text({
+            message: "What email should auto commit with?",
+            validate: required,
+          }),
+      },
+      { onCancel: exitOnCancel }
     );
-
-    return response.author.values;
   }
 
   /** Run a prompt to get the repo information */
-  async getRepoInformation() {
-    const response = await prompt<SnippetResponse<"repoInfo", RepoInformation>>(
+  async getRepoInformation(): Promise<RepoInformation> {
+    return group(
       {
-        type: "snippet",
-        name: "repoInfo",
-        message: `What GitHub project you would like to publish?`,
-        required: true,
-        template: endent`#{owner}/#{repo}`,
-      }
+        owner: () =>
+          text({
+            message: "Who owns the GitHub repo? (a user or organization)",
+            placeholder: "intuit",
+            validate: required,
+          }),
+        repo: () =>
+          text({
+            message: "What's the GitHub repo's name?",
+            placeholder: "auto",
+            validate: required,
+          }),
+      },
+      { onCancel: exitOnCancel }
     );
-    console.log(response);
-
-    return response.repoInfo.values;
   }
 
   /** Load the default behavior */
@@ -375,13 +479,15 @@ export default class InteractiveInit {
     this.hooks.writeRcFile.tap("Init Default", (rc) => {
       const filename = ".autorc";
       writeFileSync(filename, JSON.stringify(rc, null, 2));
-      this.logger.log.success(`Wrote configuration to: ${filename}`);
+      log.success(`Wrote configuration to ${filename}`);
     });
   }
 
   /** Run the initialization. */
   async run() {
     let autoRc: Partial<AutoRc> = {};
+
+    intro("auto init");
 
     const plugins: string[] = await getPlugins();
 
@@ -418,44 +524,44 @@ export default class InteractiveInit {
       autoRc = { ...autoRc, ...author };
     }
 
-    const onlyPublishWithReleaseLabel = await prompt<Confirmation>({
-      type: "confirm",
-      name: "confirmed",
-      message: 'Only make releases if "release" label is on pull request?',
-      initial: "no",
-    });
+    const onlyPublishWithReleaseLabel = answer(
+      await confirm({
+        message: 'Only release when a pull request has the "release" label?',
+        initialValue: false,
+      })
+    );
 
-    if (onlyPublishWithReleaseLabel.confirmed) {
+    if (onlyPublishWithReleaseLabel) {
       autoRc = { ...autoRc, onlyPublishWithReleaseLabel: true };
     }
 
-    const isEnterprise = await prompt<Confirmation>({
-      type: "confirm",
-      name: "confirmed",
-      message: "Are you using an enterprise instance of GitHub?",
-      initial: "no",
-    });
+    const isEnterprise = answer(
+      await confirm({
+        message: "Are you using a GitHub Enterprise instance?",
+        initialValue: false,
+      })
+    );
 
-    if (isEnterprise.confirmed) {
-      const response = await prompt<
-        SnippetResponse<"repoInfo", Omit<GithubInformation, "baseBranch">>
-      >({
-        type: "snippet",
-        name: "repoInfo",
-        message: `What are the api URLs for your GitHub enterprise instance?`,
-        required: true,
-        // @ts-ignore
-        template: `GitHub API:  #{githubApi}`,
-      });
+    if (isEnterprise) {
+      const githubApi = answer(
+        await text({
+          message: "What's the API URL of your GitHub Enterprise instance?",
+          placeholder: "https://github.example.com/api/v3",
+          validate: required,
+        })
+      );
 
-      autoRc = { ...autoRc, ...response.repoInfo.values };
+      autoRc = { ...autoRc, githubApi };
     }
 
     await createEnv(this.hooks.createEnv);
 
+    const edits = await getCustomizedDefaultLabels();
     const newLabels = [
-      ...(await getCustomizedDefaultLabels()),
-      ...(await getAdditionalLabels()),
+      ...[...edits.values()].map((label) => ({ ...label, overwrite: true })),
+      ...(await getAdditionalLabels(
+        defaultLabels.map((label) => edits.get(label.name) ?? label)
+      )),
     ];
 
     if (newLabels.length > 0) {
@@ -464,12 +570,14 @@ export default class InteractiveInit {
 
     await this.hooks.writeRcFile.promise(autoRc);
 
-    this.logger.log.note(endent`
-      Next steps:
-      
+    note(
+      endent`
         - Run "auto create-labels" to create your labels on GitHub
         - Add your environment variables to your CI builds
-        - Add "auto shipit" at the end of you build/release process\n
-    `);
+        - Add "auto shipit" at the end of your build or release process
+      `,
+      "Next steps"
+    );
+    outro("auto is set up.");
   }
 }
