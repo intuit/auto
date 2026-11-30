@@ -223,3 +223,7 @@ docs/public/search-index.json
 .scratch/
 docs/adr/
 packages/cli/build
+
+# Temporary
+CONTEXT.md
+docs/adr
