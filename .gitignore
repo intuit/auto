@@ -6,11 +6,13 @@ _ignite
 .vscode/
 binary
 docs/pages/docs/generated
+docs/src/content/docs/generated
 **/tsconfig.tsbuildinfo
 
 docs/.mdx-data
 docs/.next
 docs/out
+docs/.astro/
 
 # Created by https://www.gitignore.io/api/node,intellij,sublimetext,visualstudiocode
 # Edit at https://www.gitignore.io/?templates=node,intellij,sublimetext,visualstudiocode
@@ -222,3 +224,4 @@ docs/public/search-index.json
 
 # Local agent issue tracker
 .scratch/
+docs/adr/
