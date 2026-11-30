@@ -7,23 +7,52 @@ export interface PaletteColor {
 }
 
 /**
- * The colors `auto init` offers for labels, built around the logo's red,
- * amber, magenta and grey. The order is the picker's order, the tie-break for
- * a new label's starting color, and what a label's name hashes into.
+ * The color for each group of labels. The default labels take their color from
+ * their group, and the label palette includes every group's color.
+ */
+export const colorPalette = {
+  major: "#c5000b",
+  minor: "#f1a60e",
+  patch: "#870048",
+  skip: "#bf5416",
+  /**
+   * For low value labels (grey)
+   *
+   * release, internal, dependencies
+   */
+  notes: "#cfd3d7",
+  /**
+   * Core code changes that improve functionality (teal)
+   *
+   * performance
+   */
+  improvements: "#a2eeef",
+  /**
+   * Repo maintenance that doesn't impact core functionality (pink)
+   *
+   * documentation, tests
+   */
+  maintenance: "#f4b2d8",
+} as const satisfies Record<string, string>;
+
+/**
+ * The colors `auto init` offers for labels: every group's color, plus a few
+ * more. The order is the picker's order, the tie-break for a new label's
+ * starting color, and what a label's name hashes into.
  */
 export const labelPalette: readonly PaletteColor[] = [
-  { name: "Red", hex: "#C5000B" },
-  { name: "Orange", hex: "#D9480F" },
-  { name: "Amber", hex: "#F1A60E" },
+  { name: "Red", hex: colorPalette.major },
+  { name: "Orange", hex: colorPalette.skip },
+  { name: "Amber", hex: colorPalette.minor },
   { name: "Green", hex: "#1F883D" },
-  { name: "Teal", hex: "#0E7C7B" },
+  { name: "Teal", hex: colorPalette.improvements },
   { name: "Blue", hex: "#1F6FEB" },
   { name: "Purple", hex: "#7B3FC4" },
-  { name: "Magenta", hex: "#870048" },
-  { name: "Pink", hex: "#F4A6CD" },
+  { name: "Magenta", hex: colorPalette.patch },
+  { name: "Pink", hex: colorPalette.maintenance },
   { name: "Peach", hex: "#FFC9B5" },
   { name: "Sky", hex: "#B6D7F5" },
-  { name: "Grey", hex: "#888888" },
+  { name: "Grey", hex: colorPalette.notes },
 ];
 
 /** Whether two colors are the same, ignoring case */

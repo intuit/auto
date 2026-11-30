@@ -373,7 +373,7 @@ describe("labels", () => {
         initialValue: "major",
       })
     );
-    expect(colorPickers()[0]?.initialValue).toBe("#C5000B");
+    expect(colorPickers()[0]?.initialValue).toBe("#c5000b");
     expect(readRc().labels).toStrictEqual([
       {
         name: "major",
@@ -392,7 +392,7 @@ describe("labels", () => {
         multiselect: [[], ["release"]],
         // release has no changelog title, so that question is skipped
         text: [...before, "release", "Create a release when this pr is merged"],
-        select: ["git-tag", "release", "#0e7c7b"],
+        select: ["git-tag", "release", "#cfd3d7"],
       })
     );
 
@@ -506,11 +506,7 @@ describe("label palette", () => {
     );
     // Every color used once: the first one
     expect(
-      leastUsedColor([
-        ...defaultLabels,
-        { color: "#1F883D" },
-        { color: "#1F6FEB" },
-      ])
-    ).toBe("#C5000B");
+      leastUsedColor(labelPalette.map(({ hex }) => ({ color: hex })))
+    ).toBe("#c5000b");
   });
 });
