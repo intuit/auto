@@ -38,7 +38,7 @@ given: `[["components/button/dist", "components/button"]]`
 
 **Full**:
 
-```json
+```json title=".autorc"
 {
   "plugins": [
     [
@@ -58,7 +58,7 @@ given: `[["components/button/dist", "components/button"]]`
 
 To version your deployed assets simply add `$VERSION` in the `remote` path. This will be replaced with the new version being released.
 
-```json
+```json title=".autorc"
 {
   "plugins": [
     [
@@ -78,7 +78,7 @@ To version your deployed assets simply add `$VERSION` in the `remote` path. This
 
 Publish multiple assets to s3.
 
-```json
+```json title=".autorc"
 {
   "plugins": [
     [
@@ -101,7 +101,7 @@ Publish multiple assets to s3.
 
 Publish assets to multiple s3 buckets.
 
-```json
+```json title=".autorc"
 {
   "plugins": [
     [
@@ -127,7 +127,7 @@ Publish assets to multiple s3 buckets.
 
 By default this plugin will overwrite any bucket path you give it. To prevent it from overwriting your bucket path if it already exists set `overwrite` to false
 
-```json
+```json title=".autorc"
 {
   "plugins": [
     [

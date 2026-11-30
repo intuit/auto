@@ -20,7 +20,7 @@ yarn add -D @auto-it/upload-assets
 
 Simply supply the paths to the assets to add to the release.
 
-```json
+```json title=".autorc"
 {
   "plugins": [
     ["upload-assets", { "assets": ["./path/to/file"] }],
@@ -38,7 +38,7 @@ Simply supply the paths to the assets to add to the release.
 
 Max number of assets to keep in the canary release.
 
-```json
+```json title=".autorc"
 {
   "plugins": [
     [

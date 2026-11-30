@@ -106,7 +106,7 @@ For `auto`'s prerelease to work you need to makes sure that you jenkins instance
 
 3. Modify your `canary` stage to not build the prerelease branch
 
-   ```groovy
+   ```groovy title="Jenkinsfile"
    stage('Canary') {
      when {
        allOf {
@@ -122,7 +122,7 @@ For `auto`'s prerelease to work you need to makes sure that you jenkins instance
 
 4. Add a stage for the prerelease
 
-   ```groovy
+   ```groovy title="Jenkinsfile"
    stage('Next') {
      when { branch 'next' }
      steps {

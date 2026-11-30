@@ -14,7 +14,7 @@ yarn add -D @auto-it/vscode
 
 ## Usage
 
-```json
+```json title=".autorc"
 {
   "plugins": [
     "vscode"
@@ -39,7 +39,7 @@ That's it!
 
 Prepend all relative links in README.md with this url.
 
-```json
+```json title=".autorc"
 {
   "plugins": [
     [
@@ -55,7 +55,7 @@ Prepend all relative links in README.md with this url.
 
 Prepend all relative image links in README.md with this url.
 
-```json
+```json title=".autorc"
 {
   "plugins": [
     // other plugins

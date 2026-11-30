@@ -35,7 +35,7 @@ To use the plugin include it in your `.autorc`
 
 Customize the label this plugin attaches to merged pull requests.
 
-```json
+```json title=".autorc"
 {
   "plugins": [
     [
@@ -52,7 +52,7 @@ Customize the label this plugin attaches to merged pull requests.
 
 Customize the prerelease label this plugin attaches to pull requests merged to prerelease branches.
 
-```json
+```json title=".autorc"
 {
   "plugins": [
     [
@@ -72,7 +72,7 @@ To customize the message this plugin uses on issues and pull requests use the fo
 - `%TYPE` - Either `PR` or `Issue`
 - `%VERSION` - The version that was just published
 
-```json
+```json title=".autorc"
 {
   "plugins": [
     [
@@ -89,7 +89,7 @@ To customize the message this plugin uses on issues and pull requests use the fo
 
 Lock issues that have been merged in PRs.
 
-```json
+```json title=".autorc"
 {
   "plugins": [["released", { "lockIssues": true }]]
 }
@@ -99,7 +99,7 @@ Lock issues that have been merged in PRs.
 
 Whether to comment on PRs made by bots.
 
-```json
+```json title=".autorc"
 {
   "plugins": [["released", { "includeBotPrs": true }]]
 }

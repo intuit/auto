@@ -19,7 +19,7 @@ yarn add -D @auto-it/gradle
 
 ## Usage
 
-```json
+```json title=".autorc"
 {
   "plugins": [
     [

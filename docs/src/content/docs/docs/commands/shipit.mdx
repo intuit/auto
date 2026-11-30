@@ -81,7 +81,7 @@ People can make PRs to the the `version-` branch and once merged create a new re
 
 You can customize what the branch names will be by setting `versionBranches` to a string.
 
-```json
+```json title=".autorc"
 {
   "versionBranches": "Major-"
 }
@@ -123,7 +123,7 @@ This can help test out bugs on a smaller set of users.
 
 One setup you could use to accomplish this is by creating 3 `prereleaseBranches`
 
-```json
+```json title=".autorc"
 {
   "prereleaseBranches": ["alpha", "beta", "rc"]
 }
@@ -139,7 +139,7 @@ Repeat this same process when graduating to `rc` or `latest`.
 Sometimes you are working on a large feature that requires a lot of work.
 Instead of making a giant PR with a bunch of updates, you can create a `prereleaseBranch` to track the work.
 
-```json
+```json title=".autorc"
 {
   "prereleaseBranches": ["next", "my-cool-feature"]
 }

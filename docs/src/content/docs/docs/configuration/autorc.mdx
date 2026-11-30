@@ -77,7 +77,7 @@ it is recommended to set them in an `.autorc` so your commands are terser and ex
 
 Configure the default release behavior.
 
-```json
+```json title=".autorc"
 {
   "onlyPublishWithReleaseLabel": true
 }
@@ -88,7 +88,7 @@ Configure the default release behavior.
 Configure what your repo considers the base branch.
 Defaults to either `main` or `master`.
 
-```json
+```json title=".autorc"
 {
   "baseBranch": "trunk"
 }
@@ -98,7 +98,7 @@ Defaults to either `main` or `master`.
 
 It is useful to specify your plugins in the rc file rather than in all the commands.
 
-```json
+```json title=".autorc"
 {
   "plugins": ["npm", "../path/to/plugin.js", "NPM_PACKAGE_NAME"]
 }
@@ -108,7 +108,7 @@ It is useful to specify your plugins in the rc file rather than in all the comma
 
 If you are using enterprise github, `auto` lets you configure the github API URL that it uses.
 
-```json
+```json title=".autorc"
 {
   "githubApi": "https://github.mine.com/api/v3"
 }
@@ -121,7 +121,7 @@ This is used for doing some searches in `auto`.
 The default behavior will construct the root API url for GitHub Enterprise.
 If you are using enterprise github and your company hosts the graphql at some other URL than the `githubApi`, you can use `githubGraphqlApi` to set the base path for `auto`.
 
-```json
+```json title=".autorc"
 {
   "githubGraphqlApi": "https://github.mine.com/other/api/"
 }
@@ -131,7 +131,7 @@ If you are using enterprise github and your company hosts the graphql at some ot
 
 The name and email to use with git.
 
-```json
+```json title=".autorc"
 {
   "author": "Joe Schmo <joe@schmo.com>"
 }
@@ -139,7 +139,7 @@ The name and email to use with git.
 
 or
 
-```json
+```json title=".autorc"
 {
   "author": {
     "name": "Joe Schmo",
@@ -155,7 +155,7 @@ Name to use with git.
 > [!note]
 > Will be deprecated in v10
 
-```json
+```json title=".autorc"
 {
   "name": "Joe Schmo"
 }
@@ -168,7 +168,7 @@ Email to use with git.
 > [!note]
 > Will be deprecated in v10
 
-```json
+```json title=".autorc"
 {
   "email": "joe@schmo.com"
 }
@@ -178,7 +178,7 @@ Email to use with git.
 
 Do not make tags or releases with a `v` prefix.
 
-```json
+```json title=".autorc"
 {
   "noVersionPrefix": true
 }
@@ -210,7 +210,7 @@ The following options can be set exclusively in the `.autorc` and do not exist a
 
 Create and manage old major releases.
 
-```json
+```json title=".autorc"
 {
   "versionBranches": true,
   // or customize the branch prefix
@@ -224,7 +224,7 @@ You can configure what branches `auto` treats as prerelease branches.
 By default only `next` is treated as a prerelease branch.
 If you configure `prereleaseBranches` it will override the default.
 
-```json
+```json title=".autorc"
 {
   "prereleaseBranches": ["next", "beta"]
 }
@@ -256,7 +256,7 @@ To customize your project's labels use the `labels` section.
 
 By default Auto will add the labels you configured to the list of default labels. If you want to create only the labels you configured and ignore defaults, use `noDefaultLabels` option:
 
-```json
+```json title=".autorc"
 {
   "noDefaultLabels": true,
   "labels": [
@@ -277,7 +277,7 @@ You can customize everything about a label
 - `default` - Marks this label as the default label for unlabelled PRs (`patch` is the default "default label")
 - `color` - The color of the label. Can be specified as a string in any of [these](https://github.com/bgrins/TinyColor#accepted-string-input) ways. If not specified the color is random
 
-```json
+```json title=".autorc"
 {
   "labels": [
     {
@@ -295,7 +295,7 @@ You can customize everything about a label
 
 A label with the `skip` release type will not create a release when merged even when paired with other labels.
 
-```json
+```json title=".autorc"
 {
   "labels": [
     {
@@ -311,7 +311,7 @@ A label with the `skip` release type will not create a release when merged even 
 A label with the `none` release type will not create a release when merged.
 If paired with a SEMVER label, the release is not skipped.
 
-```json
+```json title=".autorc"
 {
   "labels": [
     {
@@ -346,7 +346,7 @@ For example:
 
 To customize the title for the section in the changelog you can
 
-```json
+```json title=".autorc"
 {
   "labels": [
     {
@@ -366,7 +366,7 @@ will become a special section in your changelog.
 The following adds a `typescript` label to the project that we can use to denote changes
 related to a TypeScript re-write.
 
-```json
+```json title=".autorc"
 {
   "labels": [
     {
@@ -383,7 +383,7 @@ You can remove the existing default label sections by adding a custom overwrite 
 
 The following removes the default internal and documentation label sections:
 
-```json
+```json title=".autorc"
 {
   "labels": [
     {
@@ -412,7 +412,7 @@ Auto can load `extends` configs in the following ways:
 
 ### Formats
 
-```json
+```json title=".autorc"
 {
   "extends": "@YOUR_SCOPE"
 }
@@ -420,7 +420,7 @@ Auto can load `extends` configs in the following ways:
 
 Will use the package `@YOUR_SCOPE/auto-config` (the `auto` key in `package.json` file)
 
-```json
+```json title=".autorc"
 {
   "extends": "joe"
 }
@@ -428,7 +428,7 @@ Will use the package `@YOUR_SCOPE/auto-config` (the `auto` key in `package.json`
 
 Will use the package `auto-config-joe` (the `auto` key in `package.json` file)
 
-```json
+```json title=".autorc"
 {
   "extends": "auto-config-module"
 }
@@ -441,13 +441,13 @@ Will use the default export of `auto-config-module` node package
 
 If you're extending from a local file it can be any file in JSON format or a `package.json` file.
 
-```json
+```json title=".autorc"
 {
   "extends": "./path/to/config.json"
 }
 ```
 
-```json
+```json title=".autorc"
 {
   "extends": "./path/to/other/package.json"
 }

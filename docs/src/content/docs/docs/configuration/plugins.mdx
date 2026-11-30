@@ -39,7 +39,7 @@ There are three ways to name and use a plugin.
 
 To use an official plugin all you have to do is supply the name.
 
-```json
+```json title=".autorc"
 {
   "plugins": [
     "npm",
@@ -61,7 +61,7 @@ You use them in your `.autorc` by:
 - provide the full package name
 - when named like `auto-plugin-PLUGIN_NAME` just the `PLUGIN_NAME`.
 
-```json
+```json title=".autorc"
 {
   "plugins": [
     "my-cool-plugin",
@@ -77,7 +77,7 @@ You use them in your `.autorc` by:
 
 Or if you have a plugin locally supply the path.
 
-```json
+```json title=".autorc"
 {
   "plugins": ["../path/to/plugin.js"]
 }
@@ -87,7 +87,7 @@ Or if you have a plugin locally supply the path.
 
 To provide plugin specific config change the following:
 
-```json
+```json title=".autorc"
 {
   "plugins": ["chrome"]
 }
@@ -95,7 +95,7 @@ To provide plugin specific config change the following:
 
 To this:
 
-```json
+```json title=".autorc"
 {
   "plugins": [
     ["chrome", { "extensionId": "1234", "build": "my-compiled-extension.zip" }]

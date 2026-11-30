@@ -22,7 +22,7 @@ This is the easier option to set up, but it has less features than [app auth](#a
 
 There are a few options on how to call/construct the webhook URL:
 
-```jsonc
+```jsonc title=".autorc"
 {
   "plugins": [
     // Webhook URL Only:
@@ -54,7 +54,7 @@ For this to work you need to [create an app](https://api.slack.com/apps) with th
 
 Set the `auth` option to `app` and the `SLACK_TOKEN` will be used to authenticate as an app.
 
-```json
+```json title=".autorc"
 {
   "plugins": [
     [
@@ -79,7 +79,7 @@ Defaults to `channel`.
 
 Some less chatty options are:
 
-```jsonc
+```jsonc title=".autorc"
 {
   "plugins": [
     [
@@ -131,7 +131,7 @@ However, if you would like to configure it such that Slack _does_ post on prerel
 
 Additional Title to add at the start of the slack message.
 
-```json
+```json title=".autorc"
 {
   "plugins": [
     [
@@ -149,7 +149,7 @@ Additional Title to add at the start of the slack message.
 
 Username to post the message as.
 
-```json
+```json title=".autorc"
 {
   "plugins": [
     [
@@ -167,7 +167,7 @@ Username to post the message as.
 
 Image url to use as the message's avatar.
 
-```json
+```json title=".autorc"
 {
   "plugins": [
     [
@@ -187,7 +187,7 @@ Image url to use as the message's avatar.
 
 Emoji code to use as the message's avatar.
 
-```json
+```json title=".autorc"
 {
   "plugins": [
     [
@@ -206,7 +206,7 @@ Emoji code to use as the message's avatar.
 Channel, private group, or IM channel to send message to.
 Can be an encoded ID, or a name.
 
-```json
+```json title=".autorc"
 {
   "plugins": [
     [

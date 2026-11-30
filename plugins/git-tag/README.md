@@ -34,7 +34,7 @@ yarn add -D @auto-it/git-tag
 
 Simply add the plugins to your auto configuration.
 
-```json
+```json title=".autorc"
 {
   "plugins": ["git-tag"]
 }

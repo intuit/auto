@@ -25,7 +25,7 @@ yarn add -D @auto-it/gem
 
 ## Usage
 
-```json
+```json title=".autorc"
 {
   "plugins": ["gem"]
 }

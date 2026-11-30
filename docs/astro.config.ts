@@ -11,6 +11,7 @@ import remarkEmoji from "remark-emoji";
 import rehypeCallouts from "rehype-callouts";
 
 import { remarkSiteLinks } from "./src/plugins/remark-site-links.mjs";
+import { redirects } from "./src/redirects";
 
 const base = "/auto";
 
@@ -43,37 +44,6 @@ const command = (name: string) => ({
 //   slug: `docs/generated/${name}`,
 // });
 
-/** The commands whose pages were generated into docs/generated before */
-const movedCommands = [
-  "init",
-  "info",
-  "create-labels",
-  "label",
-  "comment",
-  "pr-check",
-  "pr-status",
-  "pr-body",
-  "version",
-  "changelog",
-  "release",
-  "shipit",
-  "latest",
-  "canary",
-  "next",
-];
-
-/** The plugin authoring pages that lived under docs/plugins before */
-const movedAuthoringPages = [
-  "writing-plugins",
-  "writing-publishing-plugins",
-  "hook-api-docs",
-  "init-hooks",
-  "configuration-hooks",
-  "log-parse-hooks",
-  "changelog-hooks",
-  "release-lifecycle-hooks",
-];
-
 export default defineConfig({
   site: "https://intuit.github.io",
   base,
@@ -83,18 +53,8 @@ export default defineConfig({
   build: { format: "directory" },
   // trailingSlash: "never",
   trailingSlash: "ignore",
-  // Links to moved pages' old paths still land on them. Astro adds the base
-  // to where a redirect is from, but not to where it goes.
-  redirects: Object.fromEntries([
-    ...movedCommands.map((name) => [
-      `/docs/generated/${name}`,
-      `${base}/docs/commands/${name}`,
-    ]),
-    ...movedAuthoringPages.map((name) => [
-      `/docs/plugins/${name}`,
-      `${base}/docs/authoring/${name}`,
-    ]),
-  ]),
+  // Links to moved pages' old paths still land on them
+  redirects: redirects(base),
   // Blog post covers are hosted remotely and sized at build time
   image: { domains: ["images.unsplash.com", "cdn-images-1.medium.com"] },
   // markdown: {

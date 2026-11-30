@@ -16,7 +16,7 @@ yarn add -D @auto-it/sbt
 
 ## Usage
 
-```json
+```json title=".autorc"
 {
   "plugins": ["sbt"]
 }
@@ -49,7 +49,7 @@ With this setup canary versions will look like this: `{last_tag}-{number_of_comm
 
 If you don't want to use an sbt plugin for version management, you can let Auto manage the canary version:
 
-```json
+```json title=".autorc"
 {
   "plugins": [
     [
@@ -76,7 +76,7 @@ Here build number is the git commit SHA.
 
 If you need to run some custom publishing command, you can change this option. For example, to cross-publish a library:
 
-```json
+```json title=".autorc"
 {
   "plugins": [
     [

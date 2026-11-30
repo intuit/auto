@@ -28,7 +28,7 @@ yarn add -D @auto-it/version-file
 
 ### With default options
 
-```json
+```json title=".autorc"
 {
   "plugins": [
     "version-file"
@@ -39,7 +39,7 @@ yarn add -D @auto-it/version-file
 
 ### With optional arguments
 
-```json
+```json title=".autorc"
 {
   "plugins": [
     "version-file",

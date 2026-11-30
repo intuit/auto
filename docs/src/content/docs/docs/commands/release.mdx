@@ -54,7 +54,7 @@ You can configure some of the options for the `release` command in the `.autorc`
 
 ## Usage
 
-```json
+```json title="package.json"
 {
   "scripts": {
     "postpublish": "auto release"
@@ -65,7 +65,7 @@ You can configure some of the options for the `release` command in the `.autorc`
 Make sure the branch/tag you're releasing is on github before running `auto release`.
 You will need to push the tags to github first:
 
-```json
+```json title="package.json"
 {
   "scripts": {
     "postpublish": "git push --follow-tags --set-upstream origin $branch && auto release"

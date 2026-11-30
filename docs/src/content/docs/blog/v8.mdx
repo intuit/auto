@@ -52,7 +52,7 @@ Calling `auto next` from a one of these branches will publish a prerelease, othe
 
 Given the following configuration:
 
-```json
+```json title=".autorc"
 {
   "prereleaseBranches": ["beta"]
 }
@@ -78,7 +78,7 @@ Label configuration just got a whole lot simpler 🎉.
 
 1. Labels can now only be supplied as an array of label objects.
 
-   ```json
+   ```json title=".autorc"
    {
      "labels": [
        { "releaseType": "major", "name": "Version: Major" },
@@ -90,7 +90,7 @@ Label configuration just got a whole lot simpler 🎉.
 
 2. Instead of using `skipReleaseLabels` just set the label's `type` to `skip`
 
-   ```json
+   ```json title=".autorc"
    {
      "labels": [{ "releaseType": "skip", "name": "NO!" }]
    }
@@ -98,7 +98,7 @@ Label configuration just got a whole lot simpler 🎉.
 
 3. Overwrite default labels using `overwrite`
 
-   ```json
+   ```json title=".autorc"
    {
      "labels": [
        { "releaseType": "major", "name": "Version: Major", "overwrite": true }
@@ -108,7 +108,7 @@ Label configuration just got a whole lot simpler 🎉.
 
 4. Add `none` `releaseType`. This will act as a `skip-release` unless paired with a SEMVER label
 
-   ```json
+   ```json title=".autorc"
    {
      "labels": [{ "releaseType": "none", "name": "documentation" }]
    }
@@ -116,7 +116,7 @@ Label configuration just got a whole lot simpler 🎉.
 
 5. Changed `title` to `changelogTitle`.
 
-   ```json
+   ```json title=".autorc"
    {
      "labels": [{ "changelogTitle": "New Docs Yo!", "name": "documentation" }]
    }
@@ -127,7 +127,7 @@ Label configuration just got a whole lot simpler 🎉.
 You might want to upload multiple files or you might not know the file-name (ex: a vscode extension w/ a version number in the name), but you know the pattern of the filenames that you want to upload.
 So now you can use [globs](https://github.com/mrmlnc/fast-glob#basic-syntax)!
 
-```json
+```json title=".autorc"
 {
   "plugins": [["upload-assets", ["./path/**/to/*.file"]]]
 }

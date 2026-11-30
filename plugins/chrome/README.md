@@ -37,7 +37,7 @@ These environment variables tell `auto` what to publish.
 
 Or you can set these values in the autorc:
 
-```json
+```json title=".autorc"
 {
   "plugins": [
     [

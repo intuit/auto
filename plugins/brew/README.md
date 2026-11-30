@@ -23,7 +23,7 @@ To use this plugin you will need to add the required configuration and a templat
 - `name` - REQUIRED: The name of the formula to create
 - `formula` - A path to the formula template. Default is './formula-template.rb'
 
-```json
+```json title=".autorc"
 {
   "plugins": [
     [
@@ -48,7 +48,7 @@ The template file must be a valid homebrew ruby file.
 
 Here is the template `auto` uses to publish it's own `brew` formula:
 
-```ruby
+```ruby title="formula-template.rb"
 class Auto < Formula
   desc "Generate releases based on semantic version labels on pull requests."
   homepage "https://intuit.github.io/auto/home.html"
@@ -72,7 +72,7 @@ end
 
 You can also use this to create multiple `brew` formulae.
 
-```json
+```json title=".autorc"
 {
   "plugins": [
     [

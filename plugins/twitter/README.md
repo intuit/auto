@@ -25,7 +25,7 @@ yarn add -D @auto-it/twitter
 
 Simply supply the names of the account to filter
 
-```json
+```json title=".autorc"
 {
   "plugins": [["twitter", {/* options */}]]
 }
@@ -53,7 +53,7 @@ A new %release version of %package was released!
 %link
 ```
 
-```json
+```json title=".autorc"
 {
   "plugins": [
     ["twitter", { "message": "v%version of %package was released!\n\n%link" }]
@@ -65,7 +65,7 @@ A new %release version of %package was released!
 
 By default the `twitter` plugin will only tweet if the version difference between the latest and the last release is greater than a `minor`.
 
-```json
+```json title=".autorc"
 {
   "plugins": [["twitter", { "threshold": "major" }]]
 }

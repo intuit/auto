@@ -35,7 +35,7 @@ formatter with the following default settings:
 - `tabWidth: 4` (configurable - see below)
 - `parser: "html"`
 
-```jsonc
+```jsonc title=".autorc"
 {
   "plugins": [
     [
@@ -93,7 +93,7 @@ You will need all the following configuration blocks for all parts of `auto` to 
 
 1. Author
 
-```xml
+```xml title="pom.xml"
 <developers>
     <developer>
         <name>Andrew Lisowski</name>
@@ -104,7 +104,7 @@ You will need all the following configuration blocks for all parts of `auto` to 
 
 2. SCM
 
-```xml
+```xml title="pom.xml"
 <scm>
     <connection
   >scm:git:https://${env.GH_USER}:${env.GH_TOKEN}@github.com/${owner}/${repo}.git</connection>
@@ -119,7 +119,7 @@ You will need all the following configuration blocks for all parts of `auto` to 
 
 3. Versions Maven Plugin **RECOMMENDED** (Optional)
 
-```xml
+```xml title="pom.xml"
 <plugin>
     <groupId>org.codehaus.mojo</groupId>
     <artifactId>versions-maven-plugin</artifactId>
@@ -131,7 +131,7 @@ You will need all the following configuration blocks for all parts of `auto` to 
 
 4. Version
 
-```xml
+```xml title="pom.xml"
 <version>1.0.0-SNAPSHOT</version>
 ```
 

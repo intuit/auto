@@ -38,7 +38,7 @@ yarn add -D @auto-it/magic-zero
 
 ## Usage
 
-```json
+```json title=".autorc"
 {
   "plugins": [
     "magic-zero"
@@ -53,7 +53,7 @@ yarn add -D @auto-it/magic-zero
 
 The label to graduate a version to the next left 0 digit.
 
-```json
+```json title=".autorc"
 {
   "plugins": [
     ["magic-zero", { "label": "super major" }]

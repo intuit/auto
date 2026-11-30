@@ -31,7 +31,7 @@ npx all-contributors init
 
 ## Usage
 
-```json
+```json title=".autorc"
 {
   "plugins": ["all-contributors"]
 }

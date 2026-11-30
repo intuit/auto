@@ -16,7 +16,7 @@ yarn add -D @auto-it/first-time-contributor
 
 Simply add the plugins to your auto configuration.
 
-```json
+```json title=".autorc"
 {
   "plugins": ["first-time-contributor"]
 }
