@@ -222,3 +222,4 @@ docs/public/search-index.json
 # Local agent issue tracker
 .scratch/
 docs/adr/
+packages/cli/build
