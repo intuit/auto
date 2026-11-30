@@ -23,7 +23,7 @@ yarn add -D @auto-it/conventional-commits
 
 ## Usage
 
-```json
+```json title=".autorc"
 {
   "plugins": [
     "npm",
@@ -40,7 +40,7 @@ yarn add -D @auto-it/conventional-commits
 You can use any [conventional-changelog preset](https://www.npmjs.com/search?q=conventional-changelog%20preset%20) with this plugin.
 Using a preset will completely override this plugin's default behavior with whatever the preset defines.
 
-```json
+```json title=".autorc"
 {
   "plugins": [
     "npm",
@@ -55,7 +55,7 @@ Using a preset will completely override this plugin's default behavior with what
 The default release type to apply when the conventional commit isn't "fix", "feat" or "breaking" (ex: "chore:").
 Defaults to `skip`.
 
-```json
+```json title=".autorc"
 {
   "plugins": [
     "npm",

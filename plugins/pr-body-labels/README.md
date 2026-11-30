@@ -15,7 +15,7 @@ yarn add -D @auto-it/pr-body-labels
 
 ## Usage
 
-```json
+```json title=".autorc"
 {
   "plugins": [
     ["pr-body-labels"]
@@ -29,7 +29,7 @@ The only part of this that really matters is a markdown checkbox + one of your l
 You control what labels an outside contributor can apply through the PR body.
 This example only exposes the semantic versioning labels but you can include any label in your project.
 
-```md
+```md title=".github/PULL_REQUEST_TEMPLATE.md"
 ## Change Type
 
 Indicate the type of change your pull request is:
@@ -45,7 +45,7 @@ Indicate the type of change your pull request is:
 
 Labels the user cannot apply through the PR.
 
-```json
+```json title=".autorc"
 {
   "plugins": [["pr-body-labels", { "disabledLabels": ["release"] }]]
 }
@@ -55,7 +55,7 @@ Labels the user cannot apply through the PR.
 
 When using the plugin it will use the checklist in your PR body as the source of truth. This means that manually added label that are present in the pr-body will be removed when `pr-check` runs again. To disable this behavior use the `removeStaleLabels` option.
 
-```json
+```json title=".autorc"
 {
   "plugins": [["pr-body-labels", { "removeStaleLabels": false }]]
 }

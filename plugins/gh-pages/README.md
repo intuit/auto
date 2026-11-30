@@ -29,7 +29,7 @@ yarn add -D @auto-it/gh-pages
 
 All you need to do a provide that path to your build documentation website.
 
-```json
+```json title=".autorc"
 {
   "plugins": [
     ["gh-pages", { "dir": "./path/to/built/docs/website" }]
@@ -42,7 +42,7 @@ All you need to do a provide that path to your build documentation website.
 
 If you also want `auto` to run the build for you docs site provide the `buildCommand` option.
 
-```json
+```json title=".autorc"
 {
   "plugins": [
     [
@@ -60,9 +60,7 @@ If you also want `auto` to run the build for you docs site provide the `buildCom
 You _must_ also make sure that your built website is in your `.gitignore`.
 Otherwise your release will fail because of uncommitted changes.
 
-**.gitignore:**
-
-```sh
+```plaintext title=".gitignore"
 ./path/to/built/docs/website
 ```
 
@@ -70,7 +68,7 @@ Otherwise your release will fail because of uncommitted changes.
 
 You can configure the branch `auto` pushes to with the `branch` option.
 
-```json
+```json title=".autorc"
 {
   "plugins": [
     [
@@ -89,7 +87,7 @@ You can configure the branch `auto` pushes to with the `branch` option.
 
 You can configure the label `auto` looks for with the `label` option.
 
-```json
+```json title=".autorc"
 {
   "plugins": [
     [

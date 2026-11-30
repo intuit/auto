@@ -17,7 +17,7 @@ yarn add -D @auto-it/crates
 
 ## Usage
 
-```json
+```json title=".autorc"
 {
   "plugins": ["crates"]
 }

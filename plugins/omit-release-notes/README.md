@@ -16,7 +16,7 @@ yarn add -D @auto-it/omit-release-notes
 
 Yarn can omit by most any field available on a PR. Each options accepts either a string or an array of strings.
 
-```json
+```json title=".autorc"
 {
   "plugins": [
     [

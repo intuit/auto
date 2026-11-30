@@ -33,7 +33,7 @@ The following options are available for this plugin:
 
 ### Example 1: Tag releases only
 
-```json
+```json title=".autorc"
 {
   "plugins": [
     [
@@ -49,7 +49,7 @@ This will publish releases from the local docker image `someLocalImage:myLocalTa
 
 ### Example 2: Tag latest releases
 
-```json
+```json title=".autorc"
 {
   "plugins": [
     [
@@ -71,7 +71,7 @@ This will publish releases from the local docker image `someLocalImage:myLocalTa
 
 ### Example 3: Tag Prereleases (with Custom Tags)
 
-```json
+```json title=".autorc"
 {
   "prereleaseBranches": ["develop", "someOtherPrereleaseBranch"],
   "plugins": [
@@ -101,7 +101,7 @@ For pushes to `someOtherReleaseBranch` this will create the following tags:
 
 ### Example 4: Tag Pull Requests
 
-```json
+```json title=".autorc"
 {
   "plugins": [
     [

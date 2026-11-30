@@ -26,7 +26,7 @@ Add the `protected-branch` plugin to the list in `.autorc`.
 
 No config example:
 
-```json
+```json title=".autorc"
 {
   "plugins": [
     "protected-branch"
@@ -37,7 +37,7 @@ No config example:
 
 Fully-configured example:
 
-```json
+```json title=".autorc"
 {
   "plugins": [
     [
@@ -70,7 +70,7 @@ An example usage in a repository where we want to have the following protected b
 4. On the repository, grant `write` access to the bot account.
 5. When using CodeOwners, on the repository, for each released asset, let the bot account be owner and/or co-owners of each asset.
 
-   ```
+   ```codeowners title="CODEOWNERS"
    # Automatically released files must be also owned by our automation @bots team
    package.json    @org/owner-team auto-release-bot@org.com
    CHANGELOG.md    @prg/owner-team auto-release-bot@org.com
@@ -78,7 +78,7 @@ An example usage in a repository where we want to have the following protected b
 
 6. In your build process `.yml`, be sure to add the `PROTECTED_BRANCH_REVIEWER_TOKEN` environment variable, and set it to the secret you created previously:
 
-   ```yaml
+   ```yaml title=".github/workflows/release.yml"
    permissions:
      # Needed to create PR statuses/checks
      checks: write

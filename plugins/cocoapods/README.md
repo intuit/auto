@@ -17,7 +17,7 @@ yarn add -D @auto-it/cocoapods
 
 ## Usage
 
-```json
+```json title=".autorc"
 {
   "plugins": [
     [
@@ -40,7 +40,7 @@ yarn add -D @auto-it/cocoapods
 
 Or with multiple podspecs:
 
-```json
+```json title=".autorc"
 {
   "plugins": [
     [
