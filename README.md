@@ -38,6 +38,14 @@ Pull Request Interaction Features:
 
 Visit [the docs](https://intuit.github.io/auto/) for more information.
 
+## Documentation previews
+
+The **Docs preview** workflow builds the docs for each pull request. Pull requests from branches in this repository also deploy a canary to GitHub Pages; open the deployment link on the workflow run to review it. Fork pull requests build and upload the site without deploying.
+
+Deployments require access to the GitHub Pages preview alpha and a `github-pages` environment that allows pull request refs. The workflow uses `actions/deploy-pages` with `preview: true` to keep canaries separate from the production site.
+
+Run `yarn build && yarn docs:build` to build the docs locally. Set `DOCS_URL` to override the site's deployment URL; previews use the Pages origin so links and assets are built without the production `/auto` prefix.
+
 ## :pushpin: Plugins :pushpin:
 
 Auto has an extensive plugin system and wide variety of official plugins. Make a PR to add yours!
