@@ -1,0 +1,60 @@
+name: Docs preview
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 16.18
+          cache: yarn
+      - run: yarn install --frozen-lockfile --network-timeout 9000000
+      - uses: actions/configure-pages@v5
+        id: pages
+      - run: yarn build
+      - name: Build docs preview
+        run: yarn docs:build
+        env:
+          DOCS_URL: ${{ steps.pages.outputs.origin }}
+      # Ignite can exit successfully after a failed build.
+      - name: Verify static export
+        run: |
+          test -f docs/out/index.html
+          test -f docs/out/docs/generated/version.html
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs/out
+
+  deploy:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy docs preview
+        uses: actions/deploy-pages@v4
+        id: deployment
+        with:
+          preview: true
