@@ -1,3 +1,8 @@
+import { execSync } from "child_process";
+import fs from "fs";
+import os from "os";
+import path from "path";
+
 import Git from "../git";
 
 const authenticate = jest.fn();
@@ -300,6 +305,119 @@ describe("github", () => {
     const gh = new Git(options);
 
     expect(await gh.getLatestTagInBranch()).toBeDefined();
+  });
+
+  describe("getLatestTagInBranch - multiple tags on one commit", () => {
+    let repo: string;
+    let cwd: jest.SpyInstance;
+
+    /** Run a git command in the temporary repo */
+    const git = (args: string) =>
+      execSync(
+        `git -c user.name=test -c user.email=test@test.com -c commit.gpgSign=false -c tag.gpgSign=false ${args}`,
+        { cwd: repo, stdio: "ignore" }
+      );
+
+    /** Make an empty commit in the temporary repo */
+    const commit = (message: string) =>
+      git(`commit --allow-empty -m "${message}"`);
+
+    beforeEach(() => {
+      repo = fs.mkdtempSync(path.join(os.tmpdir(), "auto-git-tags-"));
+      git("init");
+      cwd = jest.spyOn(process, "cwd").mockReturnValue(repo);
+    });
+
+    afterEach(() => {
+      cwd.mockRestore();
+      // `fs.rmSync` (Node >= 14.14) is missing from core's @types/node version
+      (fs as typeof fs & {
+        rmSync: (dir: string, options: Record<string, boolean>) => void;
+      }).rmSync(repo, { recursive: true, force: true });
+    });
+
+    test("uses the highest semver lightweight tag", async () => {
+      commit("first");
+      git("tag v1.0.0");
+      git("tag v2.0.0");
+
+      expect(await new Git(options).getLatestTagInBranch()).toBe("v2.0.0");
+    });
+
+    test("compares lightweight tags as semver, not alphabetically", async () => {
+      commit("first");
+      git("tag v1.0.0");
+      git("tag v2.0.0");
+      git("tag v10.0.0");
+      git("tag v9.1.0");
+
+      expect(await new Git(options).getLatestTagInBranch()).toBe("v10.0.0");
+    });
+
+    test("uses the release over a prerelease of the same version", async () => {
+      commit("first");
+      git("tag v1.1.0-next.0");
+      git("tag v1.1.0");
+
+      expect(await new Git(options).getLatestTagInBranch()).toBe("v1.1.0");
+    });
+
+    test("ignores non-semver tags on the same commit", async () => {
+      commit("first");
+      git("tag v1.0.0");
+      git("tag v2.0.0");
+      git("tag zzz-not-a-version");
+
+      expect(await new Git(options).getLatestTagInBranch()).toBe("v2.0.0");
+    });
+
+    test("does not use tags on other commits", async () => {
+      commit("first");
+      git("tag v1.0.0");
+      git("tag v3.0.0");
+      commit("second");
+      git("tag v2.0.0");
+
+      expect(await new Git(options).getLatestTagInBranch()).toBe("v2.0.0");
+      expect(await new Git(options).getLatestTagInBranch("HEAD^1")).toBe(
+        "v3.0.0"
+      );
+    });
+
+    test("getPreviousTagInBranch uses the highest tag on the previous commit", async () => {
+      commit("first");
+      git("tag v1.0.0");
+      git("tag v1.1.0");
+      commit("second");
+      git("tag v2.0.0");
+
+      expect(await new Git(options).getPreviousTagInBranch()).toBe("v1.1.0");
+    });
+
+    test("keeps the annotated tag git describe picks", async () => {
+      commit("first");
+      git('tag -a v1.0.0 -m "v1.0.0"');
+      git("tag v2.0.0");
+
+      expect(await new Git(options).getLatestTagInBranch()).toBe("v1.0.0");
+    });
+
+    test("keeps a non-semver tag git describe picks", async () => {
+      commit("first");
+      git("tag @scope/package@1.0.0");
+      git("tag v2.0.0");
+
+      expect(await new Git(options).getLatestTagInBranch()).toBe(
+        "@scope/package@1.0.0"
+      );
+    });
+
+    test("returns a single tag as is", async () => {
+      commit("first");
+      git("tag 1.0.0");
+
+      expect(await new Git(options).getLatestTagInBranch()).toBe("1.0.0");
+    });
   });
 
   test("getTags", async () => {

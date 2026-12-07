@@ -9,7 +9,7 @@ import tinyColor from "tinycolor2";
 import endent from "endent";
 import on from "await-to-js";
 import join from "url-join";
-import { gt, lt } from "semver";
+import { gt, lt, valid } from "semver";
 import prettyMs from "pretty-ms";
 
 import { Memoize as memoize } from "typescript-memoize";
@@ -881,7 +881,38 @@ export default class Git {
 
   /** Get the latest tag in the git tree */
   async getLatestTagInBranch(since?: string) {
-    return execPromise("git", ["describe", "--tags", "--abbrev=0", since]);
+    const latestTag = await execPromise("git", [
+      "describe",
+      "--tags",
+      "--abbrev=0",
+      since,
+    ]);
+
+    if (!valid(latestTag)) {
+      return latestTag;
+    }
+
+    // `git describe` prefers annotated tags by date, but has no way to order
+    // lightweight tags that point at the same commit and just returns the
+    // first one alphabetically (ex: "v1.0.0" over "v2.0.0"). In that case use
+    // the highest semver tag on the commit instead.
+    const [, type] = await on(
+      execPromise("git", ["cat-file", "-t", latestTag])
+    );
+
+    if (type !== "commit") {
+      return latestTag;
+    }
+
+    const [, tagsOnCommit] = await on(
+      execPromise("git", ["tag", "--points-at", latestTag])
+    );
+
+    return (tagsOnCommit || "")
+      .split("\n")
+      .map((tag) => tag.trim())
+      .filter((tag) => valid(tag))
+      .reduce((highest, tag) => (gt(tag, highest) ? tag : highest), latestTag);
   }
 
   /** Get the tag before latest in the git tree */
