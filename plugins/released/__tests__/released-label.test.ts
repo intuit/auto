@@ -337,6 +337,205 @@ describe("release label plugin", () => {
     );
   });
 
+  test("should only comment, label, and lock a rebase merged PR once", async () => {
+    const releasedLabel = new ReleasedLabelPlugin({ lockPrs: true });
+    const autoHooks = makeHooks();
+    releasedLabel.apply(({
+      hooks: autoHooks,
+      labels: defaultLabels,
+      logger: dummyLog(),
+      options: {},
+      comment,
+      git,
+    } as unknown) as Auto);
+
+    await autoHooks.afterRelease.promise({
+      newVersion: "1.0.0",
+      lastRelease: "0.1.0",
+      commits: [
+        makeCommitFromMsg("first", { hash: "1", pullRequest: { number: 123 } }),
+        makeCommitFromMsg("second", {
+          hash: "2",
+          pullRequest: { number: 123 },
+        }),
+        makeCommitFromMsg("third", { hash: "3", pullRequest: { number: 123 } }),
+      ],
+      releaseNotes: "",
+      // @ts-ignore
+      response: mockResponse,
+    });
+
+    expect(comment).toHaveBeenCalledTimes(1);
+    expect(comment).toHaveBeenCalledWith({
+      message:
+        ":rocket: PR was released in [`v1.0.0`](https://git.hub/some/project/releases/v1.0.0) :rocket:",
+      pr: 123,
+      context: "released",
+    });
+    expect(addLabelToPr).toHaveBeenCalledTimes(1);
+    expect(addLabelToPr).toHaveBeenCalledWith(123, "released");
+    expect(lockIssue).toHaveBeenCalledTimes(1);
+    expect(lockIssue).toHaveBeenCalledWith(123);
+  });
+
+  test("should still comment on each different PR", async () => {
+    const releasedLabel = new ReleasedLabelPlugin();
+    const autoHooks = makeHooks();
+    releasedLabel.apply(({
+      hooks: autoHooks,
+      labels: defaultLabels,
+      logger: dummyLog(),
+      options: {},
+      comment,
+      git,
+    } as unknown) as Auto);
+
+    await autoHooks.afterRelease.promise({
+      newVersion: "1.0.0",
+      lastRelease: "0.1.0",
+      commits: [
+        makeCommitFromMsg("first", { hash: "1", pullRequest: { number: 123 } }),
+        makeCommitFromMsg("second", {
+          hash: "2",
+          pullRequest: { number: 124 },
+        }),
+        makeCommitFromMsg("third", { hash: "3", pullRequest: { number: 123 } }),
+        makeCommitFromMsg("no pr closes #99", { hash: "4" }),
+        makeCommitFromMsg("no pr closes #98", { hash: "5" }),
+      ],
+      releaseNotes: "",
+      // @ts-ignore
+      response: mockResponse,
+    });
+
+    expect(comment).toHaveBeenCalledTimes(4);
+    expect(addLabelToPr).toHaveBeenCalledTimes(4);
+    [98, 99, 123, 124].forEach((pr) => {
+      expect(comment).toHaveBeenCalledWith(expect.objectContaining({ pr }));
+      expect(addLabelToPr).toHaveBeenCalledWith(pr, "released");
+    });
+  });
+
+  test("should only comment on an issue closed in several places once", async () => {
+    const releasedLabel = new ReleasedLabelPlugin();
+    const autoHooks = makeHooks();
+    releasedLabel.apply(({
+      hooks: autoHooks,
+      labels: defaultLabels,
+      logger: dummyLog(),
+      options: {},
+      comment,
+      git,
+    } as unknown) as Auto);
+
+    getPr.mockReturnValueOnce({
+      data: { body: "Closes #100", head: { ref: "test" } },
+    });
+    commits.mockReturnValueOnce([
+      { commit: { message: "first fixes #100" } },
+      { commit: { message: "second closes #101" } },
+    ]);
+
+    await autoHooks.afterRelease.promise({
+      newVersion: "1.0.0",
+      lastRelease: "0.1.0",
+      commits: [
+        makeCommitFromMsg("first fixes #100", {
+          hash: "1",
+          pullRequest: { number: 123 },
+        }),
+        makeCommitFromMsg("second closes #101", {
+          hash: "2",
+          pullRequest: { number: 123 },
+        }),
+      ],
+      releaseNotes: "",
+      // @ts-ignore
+      response: mockResponse,
+    });
+
+    expect(comment).toHaveBeenCalledTimes(3);
+    expect(comment).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({ pr: 123 })
+    );
+    expect(comment).toHaveBeenCalledWith(expect.objectContaining({ pr: 100 }));
+    expect(comment).toHaveBeenCalledWith(expect.objectContaining({ pr: 101 }));
+  });
+
+  test("should comment on a rebase merged PR that starts with a bot commit", async () => {
+    const releasedLabel = new ReleasedLabelPlugin();
+    const autoHooks = makeHooks();
+    releasedLabel.apply(({
+      hooks: autoHooks,
+      labels: defaultLabels,
+      logger: dummyLog(),
+      options: {},
+      comment,
+      git,
+    } as unknown) as Auto);
+
+    await autoHooks.afterRelease.promise({
+      newVersion: "1.0.0",
+      lastRelease: "0.1.0",
+      commits: [
+        makeCommitFromMsg("bump dependency", {
+          hash: "1",
+          username: botList[0],
+          pullRequest: { number: 123 },
+        }),
+        makeCommitFromMsg("fix build", {
+          hash: "2",
+          pullRequest: { number: 123 },
+        }),
+      ],
+      releaseNotes: "",
+      // @ts-ignore
+      response: mockResponse,
+    });
+
+    expect(comment).toHaveBeenCalledTimes(1);
+    expect(comment).toHaveBeenCalledWith(expect.objectContaining({ pr: 123 }));
+  });
+
+  test("should only comment once on an issue closed by several PRs", async () => {
+    const releasedLabel = new ReleasedLabelPlugin({ lockIssues: true });
+    const autoHooks = makeHooks();
+    releasedLabel.apply(({
+      hooks: autoHooks,
+      labels: defaultLabels,
+      logger: dummyLog(),
+      options: {},
+      comment,
+      git,
+    } as unknown) as Auto);
+
+    await autoHooks.afterRelease.promise({
+      newVersion: "1.0.0",
+      lastRelease: "0.1.0",
+      commits: [
+        makeCommitFromMsg("first closes #100", {
+          hash: "1",
+          pullRequest: { number: 123 },
+        }),
+        makeCommitFromMsg("second fixes #100", {
+          hash: "2",
+          pullRequest: { number: 124 },
+        }),
+      ],
+      releaseNotes: "",
+      // @ts-ignore
+      response: mockResponse,
+    });
+
+    expect(comment).toHaveBeenCalledTimes(3);
+    [123, 124, 100].forEach((pr) => {
+      expect(comment).toHaveBeenCalledWith(expect.objectContaining({ pr }));
+    });
+    expect(lockIssue).toHaveBeenCalledTimes(1);
+    expect(lockIssue).toHaveBeenCalledWith(100);
+  });
+
   test("should comment and label PRs with custom message", async () => {
     const releasedLabel = new ReleasedLabelPlugin({
       message:
