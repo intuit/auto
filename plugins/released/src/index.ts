@@ -109,9 +109,14 @@ export default class ReleasedLabelPlugin implements IPlugin {
           (response && [response]) ||
           [];
 
+        // With a rebase merge every commit of a PR points at that PR, and the
+        // same issue can be closed from multiple places. Track what has been
+        // commented on so each PR and issue only gets one comment.
+        const commented = { prs: new Set<number>(), issues: new Set<number>() };
+
         await Promise.all(
           commits.map(async (commit) =>
-            this.addReleased(auto, commit, releases)
+            this.addReleased(auto, commit, releases, commented)
           )
         );
       }
@@ -124,7 +129,13 @@ export default class ReleasedLabelPlugin implements IPlugin {
     commit: IExtendedCommit,
     releases: Array<
       RestEndpointMethodTypes["repos"]["createRelease"]["response"]
-    >
+    >,
+    commented: {
+      /** PRs already commented on */
+      prs: Set<number>;
+      /** Issues already commented on */
+      issues: Set<number>;
+    }
   ) {
     const messages = [commit.subject];
     const isPrerelease = releases.some((r) => r.data.prerelease);
@@ -150,14 +161,19 @@ export default class ReleasedLabelPlugin implements IPlugin {
           return;
         }
 
-        await this.addCommentAndLabel({
-          auto,
-          prOrIssue: commit.pullRequest.number,
-          isPrerelease,
-          releases,
-        });
-        if (this.options.lockPrs && !isPrerelease) {
-          await auto.git!.lockIssue(commit.pullRequest.number);
+        if (!commented.prs.has(commit.pullRequest.number)) {
+          commented.prs.add(commit.pullRequest.number);
+
+          await this.addCommentAndLabel({
+            auto,
+            prOrIssue: commit.pullRequest.number,
+            isPrerelease,
+            releases,
+          });
+
+          if (this.options.lockPrs && !isPrerelease) {
+            await auto.git!.lockIssue(commit.pullRequest.number);
+          }
         }
 
         pr.data.body?.split("\n").map((line) => messages.push(line));
@@ -181,6 +197,12 @@ export default class ReleasedLabelPlugin implements IPlugin {
 
     await Promise.all(
       issues.map(async (issue) => {
+        if (commented.issues.has(issue)) {
+          return;
+        }
+
+        commented.issues.add(issue);
+
         await this.addCommentAndLabel({
           auto,
           prOrIssue: issue,
