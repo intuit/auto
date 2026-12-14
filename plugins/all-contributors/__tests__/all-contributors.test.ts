@@ -290,10 +290,10 @@ describe("All Contributors Plugin", () => {
       "diff",
       "--name-only",
       "--",
-      "'README.md'",
-      "'.all-contributorsrc'",
-      "'**/README.md'",
-      "'**/.all-contributorsrc'",
+      '"README.md"',
+      '".all-contributorsrc"',
+      '"**/README.md"',
+      '"**/.all-contributorsrc"',
     ];
 
     const runAfterChangelog = async () => {
@@ -311,6 +311,12 @@ describe("All Contributors Plugin", () => {
         commits: [makeCommitFromMsg("Do the stuff")],
       });
     };
+
+    afterEach(() => {
+      // Restore the default "no output" behaviour after tests override it
+      gitShow.mockReset();
+      gitShow.mockReturnValue(Promise.resolve(""));
+    });
 
     const commitCalls = () =>
       gitShow.mock.calls.filter(
@@ -338,26 +344,23 @@ describe("All Contributors Plugin", () => {
         )
       );
 
-      let commits: unknown[][];
-      let addCalls: unknown[][];
-      try {
-        await runAfterChangelog();
-        commits = commitCalls();
-        addCalls = gitShow.mock.calls.filter(
-          ([cmd, args]) => cmd === "git" && args[0] === "add"
-        );
-      } finally {
-        gitShow.mockReset();
-        gitShow.mockReturnValue(Promise.resolve(""));
-      }
+      await runAfterChangelog();
 
-      expect(commits).toHaveLength(1);
+      // Copied into a local array: the mock records arrays from another
+      // realm, which toStrictEqual treats as a different type
+      const addArgs = [
+        ...gitShow.mock.calls
+          .filter(([cmd, args]) => cmd === "git" && args[0] === "add")
+          .map(([, args]) => args.join(" ")),
+      ];
+
+      expect(commitCalls()).toHaveLength(1);
       // Nested globs are quoted so git, not the shell, expands them
-      expect(addCalls).toEqual([
-        ["git", ["add", "README.md"]],
-        ["git", ["add", ".all-contributorsrc"]],
-        ["git", ["add", "'**/README.md'"]],
-        ["git", ["add", "'**/.all-contributorsrc'"]],
+      expect(addArgs).toStrictEqual([
+        "add README.md",
+        "add .all-contributorsrc",
+        'add "**/README.md"',
+        'add "**/.all-contributorsrc"',
       ]);
     });
   });
