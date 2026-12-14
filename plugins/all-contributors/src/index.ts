@@ -357,13 +357,31 @@ export default class AllContributorsPlugin implements IPlugin {
       }, Promise.resolve());
 
       process.chdir(rootDir);
-      const changedFiles = await execPromise("git", ["status", "--porcelain"]);
+      // Only check the files this plugin edits. Other changes in the tree
+      // (e.g. a version file written by another plugin) would otherwise lead
+      // to a `git commit` with nothing staged, which fails the release.
+      // The pathspecs are quoted because execPromise runs through a shell,
+      // which would expand `**` to a single directory level. Double quotes
+      // work in both sh and cmd.exe (single quotes aren't quotes on Windows).
+      const changedFiles = await execPromise("git", [
+        "diff",
+        "--name-only",
+        "--",
+        '"README.md"',
+        '".all-contributorsrc"',
+        '"**/README.md"',
+        '"**/.all-contributorsrc"',
+      ]);
 
       if (changedFiles) {
         await execPromise("git", ["add", "README.md"]);
         await execPromise("git", ["add", ".all-contributorsrc"]);
-        await on(execPromise("git", ["add", "**/README.md"]));
-        await on(execPromise("git", ["add", "**/.all-contributorsrc"]));
+        // Quoted for the same reason as above. Unquoted, the shell expansion
+        // misses deeper files and can include paths inside symlinked
+        // directories (e.g. Bazel's `bazel-*` links), which makes git refuse
+        // the whole `git add`.
+        await on(execPromise("git", ["add", '"**/README.md"']));
+        await on(execPromise("git", ["add", '"**/.all-contributorsrc"']));
         await execPromise("git", [
           "commit",
           "--no-verify",

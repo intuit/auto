@@ -299,9 +299,50 @@ describe("Test Release Types", () => {
     // check release script was not called but git ops were performed
     expect(execPromise).toHaveBeenNthCalledWith(1, "git", ["tag", "v2.0.0-next.0"]);
     expect(execPromise).toHaveBeenNthCalledWith(2, "git", ["push", "origin", "main", "--tags"]);
+    // Temporary next version is reset so the tree is clean for later plugins
+    expect(execPromise).toHaveBeenNthCalledWith(3, "git", ["reset", "--hard", "HEAD"]);
 
     // Check the right version was written
     expect(fs.readFileSync("VERSION", "utf-8")).toStrictEqual("v2.0.0-next.0")
+  });
+
+  test("Next release resets the version file even if the push fails", async () => {
+    mockFs({
+      "VERSION": `1.0.0`,
+    });
+    const plugin = new VersionFilePlugin({});
+    const hooks = makeHooks();
+
+    plugin.apply(({
+      hooks,
+      config: { prereleaseBranches: ["next"] },
+      remote: "origin",
+      baseBranch: "main",
+      logger: dummyLog(),
+      prefixRelease: (version: string) => `v${version}`,
+      getCurrentVersion: () => "1.0.0",
+      git: {
+        getLastTagNotInBaseBranch: async () => undefined,
+        getLatestRelease: () => "1.0.0",
+        getLatestTagInBranch: () => Promise.resolve("1.0.0"),
+      },
+    } as unknown) as Auto);
+
+    execPromise.mockImplementation((cmd: string, args: string[]) =>
+      cmd === "git" && args[0] === "push"
+        ? Promise.reject(new Error("push rejected"))
+        : Promise.resolve("")
+    );
+
+    try {
+      await expect(
+        hooks.next.promise(["1.0.0"], {bump: SEMVER.major, fullReleaseNotes:"", releaseNotes:"", commits:[]})
+      ).rejects.toThrow("push rejected");
+
+      expect(execPromise).toHaveBeenLastCalledWith("git", ["reset", "--hard", "HEAD"]);
+    } finally {
+      execPromise.mockReset();
+    }
   });
 
   test("Next release with release script", async () => {
@@ -339,6 +380,7 @@ describe("Test Release Types", () => {
     // Check git ops
     expect(execPromise).toHaveBeenNthCalledWith(2, "git", ["tag", "v2.0.0-next.0"]);
     expect(execPromise).toHaveBeenNthCalledWith(3, "git", ["push", "origin", "main", "--tags"]);
+    expect(execPromise).toHaveBeenNthCalledWith(4, "git", ["reset", "--hard", "HEAD"]);
 
     // Check the right version was written
     expect(fs.readFileSync("VERSION", "utf-8")).toStrictEqual("v2.0.0-next.0")

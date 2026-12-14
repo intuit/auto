@@ -210,20 +210,27 @@ export default class VersionFilePlugin implements IPlugin {
       // Write version to file
       await writeNewVersion(auto, prefixedVersion, this.versionFile)
 
-      // ship next release if release script is provided
-      if(this.publishScript){
-        auto.logger.log.info(`Calling release script in repo at ${this.publishScript}`);
-        await execPromise(this.publishScript, this.publishScriptReleaseTypeArgs.next);
-      } else {
-        auto.logger.log.info("Skipping calling release script in repo since none was provided");
-      }
+      try {
+        // ship next release if release script is provided
+        if(this.publishScript){
+          auto.logger.log.info(`Calling release script in repo at ${this.publishScript}`);
+          await execPromise(this.publishScript, this.publishScriptReleaseTypeArgs.next);
+        } else {
+          auto.logger.log.info("Skipping calling release script in repo since none was provided");
+        }
 
-      // Push next tag
-      await execPromise("git", [
-        "tag",
-        prefixedVersion
-      ]);
-      await execPromise("git", ["push", auto.remote, branch, "--tags"]);
+        // Push next tag
+        await execPromise("git", [
+          "tag",
+          prefixedVersion
+        ]);
+        await execPromise("git", ["push", auto.remote, branch, "--tags"]);
+      } finally {
+        // Reset temporary next versioning, as the canary hook does, so later
+        // plugins don't see a dirty working tree. Runs even if publishing
+        // fails, so the version file is never left modified.
+        await gitReset(auto);
+      }
 
       return preReleaseVersions
     });
