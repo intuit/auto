@@ -306,6 +306,45 @@ describe("Test Release Types", () => {
     expect(fs.readFileSync("VERSION", "utf-8")).toStrictEqual("v2.0.0-next.0")
   });
 
+  test("Next release resets the version file even if the push fails", async () => {
+    mockFs({
+      "VERSION": `1.0.0`,
+    });
+    const plugin = new VersionFilePlugin({});
+    const hooks = makeHooks();
+
+    plugin.apply(({
+      hooks,
+      config: { prereleaseBranches: ["next"] },
+      remote: "origin",
+      baseBranch: "main",
+      logger: dummyLog(),
+      prefixRelease: (version: string) => `v${version}`,
+      getCurrentVersion: () => "1.0.0",
+      git: {
+        getLastTagNotInBaseBranch: async () => undefined,
+        getLatestRelease: () => "1.0.0",
+        getLatestTagInBranch: () => Promise.resolve("1.0.0"),
+      },
+    } as unknown) as Auto);
+
+    execPromise.mockImplementation((cmd: string, args: string[]) =>
+      cmd === "git" && args[0] === "push"
+        ? Promise.reject(new Error("push rejected"))
+        : Promise.resolve("")
+    );
+
+    try {
+      await expect(
+        hooks.next.promise(["1.0.0"], {bump: SEMVER.major, fullReleaseNotes:"", releaseNotes:"", commits:[]})
+      ).rejects.toThrow("push rejected");
+
+      expect(execPromise).toHaveBeenLastCalledWith("git", ["reset", "--hard", "HEAD"]);
+    } finally {
+      execPromise.mockReset();
+    }
+  });
+
   test("Next release with release script", async () => {
 
     const prefixRelease: (a: string) => string = (version: string) => {
