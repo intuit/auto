@@ -285,6 +285,83 @@ describe("All Contributors Plugin", () => {
     expect(addContributorMock).not.toHaveBeenCalled();
   });
 
+  describe("committing contributor changes", () => {
+    const diffArgs = [
+      "diff",
+      "--name-only",
+      "--",
+      "'README.md'",
+      "'.all-contributorsrc'",
+      "'**/README.md'",
+      "'**/.all-contributorsrc'",
+    ];
+
+    const runAfterChangelog = async () => {
+      const releasedLabel = new AllContributors();
+      const autoHooks = makeHooks();
+      mockRead('{ "contributors": [] }');
+
+      releasedLabel.apply({ hooks: autoHooks, logger: dummyLog() } as Auto.Auto);
+
+      await autoHooks.afterChangelog.promise({
+        bump: Auto.SEMVER.patch,
+        currentVersion: "0.0.0",
+        lastRelease: "0.0.0",
+        releaseNotes: "",
+        commits: [makeCommitFromMsg("Do the stuff")],
+      });
+    };
+
+    const commitCalls = () =>
+      gitShow.mock.calls.filter(
+        ([cmd, args]) => cmd === "git" && args[0] === "commit"
+      );
+
+    test("should only check contributor files for changes", async () => {
+      await runAfterChangelog();
+
+      expect(gitShow).toHaveBeenCalledWith("git", diffArgs);
+      expect(gitShow).not.toHaveBeenCalledWith("git", ["status", "--porcelain"]);
+    });
+
+    test("should not commit when contributor files are unchanged", async () => {
+      // e.g. only an unrelated file like VERSION is modified
+      await runAfterChangelog();
+
+      expect(commitCalls()).toHaveLength(0);
+    });
+
+    test("should commit when contributor files changed", async () => {
+      gitShow.mockImplementation((cmd: string, args: string[]) =>
+        Promise.resolve(
+          cmd === "git" && args[0] === "diff" ? "README.md\n" : ""
+        )
+      );
+
+      let commits: unknown[][];
+      let addCalls: unknown[][];
+      try {
+        await runAfterChangelog();
+        commits = commitCalls();
+        addCalls = gitShow.mock.calls.filter(
+          ([cmd, args]) => cmd === "git" && args[0] === "add"
+        );
+      } finally {
+        gitShow.mockReset();
+        gitShow.mockReturnValue(Promise.resolve(""));
+      }
+
+      expect(commits).toHaveLength(1);
+      // Nested globs are quoted so git, not the shell, expands them
+      expect(addCalls).toEqual([
+        ["git", ["add", "README.md"]],
+        ["git", ["add", ".all-contributorsrc"]],
+        ["git", ["add", "'**/README.md'"]],
+        ["git", ["add", "'**/.all-contributorsrc'"]],
+      ]);
+    });
+  });
+
   test("should find a single contribution", async () => {
     const releasedLabel = new AllContributors();
     const autoHooks = makeHooks();
