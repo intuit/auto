@@ -299,6 +299,8 @@ describe("Test Release Types", () => {
     // check release script was not called but git ops were performed
     expect(execPromise).toHaveBeenNthCalledWith(1, "git", ["tag", "v2.0.0-next.0"]);
     expect(execPromise).toHaveBeenNthCalledWith(2, "git", ["push", "origin", "main", "--tags"]);
+    // Temporary next version is reset so the tree is clean for later plugins
+    expect(execPromise).toHaveBeenNthCalledWith(3, "git", ["reset", "--hard", "HEAD"]);
 
     // Check the right version was written
     expect(fs.readFileSync("VERSION", "utf-8")).toStrictEqual("v2.0.0-next.0")
@@ -339,6 +341,7 @@ describe("Test Release Types", () => {
     // Check git ops
     expect(execPromise).toHaveBeenNthCalledWith(2, "git", ["tag", "v2.0.0-next.0"]);
     expect(execPromise).toHaveBeenNthCalledWith(3, "git", ["push", "origin", "main", "--tags"]);
+    expect(execPromise).toHaveBeenNthCalledWith(4, "git", ["reset", "--hard", "HEAD"]);
 
     // Check the right version was written
     expect(fs.readFileSync("VERSION", "utf-8")).toStrictEqual("v2.0.0-next.0")

@@ -225,6 +225,10 @@ export default class VersionFilePlugin implements IPlugin {
       ]);
       await execPromise("git", ["push", auto.remote, branch, "--tags"]);
 
+      // Reset temporary next versioning, as the canary hook does, so later
+      // plugins don't see a dirty working tree
+      await gitReset(auto);
+
       return preReleaseVersions
     });
 
