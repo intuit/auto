@@ -58,7 +58,7 @@ const pluginOptions = t.intersection([
 
 export type IExecPluginOptions = t.TypeOf<typeof pluginOptions>;
 
-/** Put args in envirnment */
+/** Put args in environment */
 const createEnv = (args: any[]) => ({
   ...process.env,
   ...fromEntries(
@@ -206,7 +206,7 @@ export default class ExecPlugin implements IPlugin {
   /** The options of the plugin */
   readonly options: IExecPluginOptions;
 
-  /** Initialize the plugin with it's options */
+  /** Initialize the plugin with its options */
   constructor(options: IExecPluginOptions) {
     this.options = options;
   }
