@@ -38,7 +38,7 @@ export default class ChromeWebStorePlugin implements IPlugin {
   /** The options of the plugin */
   private readonly options: Required<IChromeWebStoreConfig>;
 
-  /** Initialize the plugin with it's options */
+  /** Initialize the plugin with its options */
   constructor(config: IChromeWebStoreConfig) {
     this.options = {
       id: config.id || process.env.EXTENSION_ID!,

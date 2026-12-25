@@ -44,7 +44,7 @@ export default class ReleasedLabelPlugin implements IPlugin {
   /** The options of the plugin */
   readonly options: Required<IReleasedLabelPluginOptions>;
 
-  /** Initialize the plugin with it's options */
+  /** Initialize the plugin with its options */
   constructor(options: Partial<IReleasedLabelPluginOptions> = {}) {
     this.options = merge(
       defaultOptions,

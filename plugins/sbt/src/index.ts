@@ -54,7 +54,7 @@ export default class SbtPlugin implements IPlugin {
   /** The options of the plugin */
   readonly options: ISbtPluginOptions;
 
-  /** Initialize the plugin with it's options */
+  /** Initialize the plugin with its options */
   constructor(options: ISbtPluginOptions) {
     this.options = options;
   }
@@ -72,7 +72,7 @@ export default class SbtPlugin implements IPlugin {
     }
 
     auto.hooks.validateConfig.tapPromise(this.name, async (name, options) => {
-      // If it's a string thats valid config
+      // If it's a string, that's valid config
       if (name === this.name && typeof options !== "string") {
         return validatePluginConfiguration(this.name, pluginOptions, options);
       }
