@@ -232,9 +232,9 @@ describe("init", () => {
 
   test("stops init when cancelled", async () => {
     vi.mocked(text).mockResolvedValueOnce(CANCEL_SYMBOL);
-    const exit = vi.spyOn(process, "exit").mockImplementation((() => {
+    const exit = vi.spyOn(process, "exit").mockImplementation(() => {
       throw new Error("process.exit");
-    }));
+    });
 
     await expect(setup().hooks.configurePlugin.promise("jira")).rejects.toThrow(
       "process.exit"
