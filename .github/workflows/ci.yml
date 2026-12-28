@@ -72,6 +72,13 @@ jobs:
         uses: pnpm/setup@v3.1.2
         with:
           cache: true
+      # Type-aware rules read the workspace packages' built declarations
+      - name: Restore build
+        uses: actions/cache/restore@v6.1.0
+        with:
+          path: *build-cache-path
+          key: *build-cache-key
+          fail-on-cache-miss: true
       - name: Lint
         run: pnpm lint
 
@@ -85,6 +92,13 @@ jobs:
         uses: pnpm/setup@v3.1.2
         with:
           cache: true
+      # Packages type-check against each other's built declarations
+      - name: Restore build
+        uses: actions/cache/restore@v6.1.0
+        with:
+          path: *build-cache-path
+          key: *build-cache-key
+          fail-on-cache-miss: true
       - name: Type check
         run: pnpm typecheck
 
