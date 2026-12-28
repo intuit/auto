@@ -143,33 +143,55 @@ jobs:
           ASTRO_TELEMETRY_DISABLED: 1
       - name: Upload docs
         if: github.event_name != 'pull_request' && github.ref_name == 'main'
-        uses: actions/upload-pages-artifact@v5.0.0
+        uses: actions/upload-artifact@v7.0.2
         with:
+          name: docs
           path: docs/dist
+          if-no-files-found: error
+          retention-days: 1
 
+  # GitHub Pages serves the site from the gh-pages branch, so publishing is a
+  # commit on that branch with the new build in place of the old one.
   deploy-docs:
     runs-on: ubuntu-latest
     if: github.event_name != 'pull_request' && github.ref_name == 'main'
     needs: docs
-    # Replaces the workflow's permissions, so this job can only deploy Pages
+    # Replaces the workflow's permissions, so this job can only push
     permissions:
-      contents: read
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      contents: write
     # Never run two deploys at once. A newer push to main still cancels this
     # run through the workflow's concurrency group, and its deploy follows.
     concurrency:
       group: pages
       cancel-in-progress: false
     steps:
-      - name: Configure Pages
-        uses: actions/configure-pages@v6.0.0
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v5.0.1
+      - name: Checkout gh-pages
+        uses: actions/checkout@v7.0.1
+        with:
+          ref: gh-pages
+      - name: Download docs
+        uses: actions/download-artifact@v8.0.2
+        with:
+          name: docs
+          path: ${{ runner.temp }}/docs
+      - name: Replace the site
+        run: |
+          git rm -r -q --ignore-unmatch .
+          cp -R "$RUNNER_TEMP/docs/." .
+          # Pages runs Jekyll on gh-pages, which drops folders that start with
+          # an underscore, like Astro's _astro
+          touch .nojekyll
+      - name: Push to gh-pages
+        run: |
+          git add -A
+          if git diff --cached --quiet; then
+            echo "The docs haven't changed"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -q -m "Update docs from $GITHUB_SHA [skip ci]"
+          git push origin HEAD:gh-pages
 
   release-canary:
     runs-on: ubuntu-latest
