@@ -10,22 +10,28 @@ const baseline = fs
   .map((line) => line.trim())
   .filter((line) => line && !line.startsWith("#"));
 
-/** The file GitHub Pages serves for a baseline path, bare or with ".html" */
-const servedFile = (urlPath) => {
+/**
+ * The files GitHub Pages can serve for a baseline path. A bare path is served
+ * from "<path>.html" when it exists ("/404"), and otherwise redirects to
+ * "<path>/" and is served from "<path>/index.html" (every page, since the site
+ * builds with format "directory").
+ */
+const servedFiles = (urlPath) => {
   if (urlPath === "/") {
-    return "index.html";
+    return ["index.html"];
   }
 
   // Static files ("/blog/feed.xml") are served exactly as they are
   if (path.posix.basename(urlPath).includes(".")) {
-    return urlPath.slice(1);
+    return [urlPath.slice(1)];
   }
 
-  return `${urlPath.slice(1)}.html`;
+  return [`${urlPath.slice(1)}.html`, `${urlPath.slice(1)}/index.html`];
 };
 
 const missing = baseline.filter(
-  (urlPath) => !fs.existsSync(path.join(dist, servedFile(urlPath)))
+  (urlPath) =>
+    !servedFiles(urlPath).some((file) => fs.existsSync(path.join(dist, file)))
 );
 
 if (missing.length) {
@@ -33,7 +39,10 @@ if (missing.length) {
     [
       `${missing.length} path(s) from url-baseline.txt are missing from the built site:`,
       ...missing.map(
-        (urlPath) => `- ${urlPath} (expected dist/${servedFile(urlPath)})`
+        (urlPath) =>
+          `- ${urlPath} (expected ${servedFiles(urlPath)
+            .map((file) => `dist/${file}`)
+            .join(" or ")})`
       ),
     ].join("\n")
   );
