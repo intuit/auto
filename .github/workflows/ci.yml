@@ -61,7 +61,6 @@ jobs:
           cache: true
       - name: Check for unformatted files
         run: pnpm format:diff
-        continue-on-error: true
 
   lint:
     runs-on: ubuntu-latest
@@ -75,7 +74,6 @@ jobs:
           cache: true
       - name: Lint
         run: pnpm lint
-        continue-on-error: true
 
   typecheck:
     runs-on: ubuntu-latest
@@ -89,7 +87,6 @@ jobs:
           cache: true
       - name: Type check
         run: pnpm typecheck
-        continue-on-error: true
 
   test:
     runs-on: ubuntu-latest
