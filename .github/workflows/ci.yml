@@ -212,6 +212,15 @@ jobs:
       github.event_name == 'pull_request' &&
       contains(github.event.pull_request.labels.*.name, 'canary')
     needs: [build, test]
+    # Replaces the workflow's permissions, so it repeats them
+    permissions: &release-permissions
+      contents: write
+      pull-requests: write
+      statuses: write
+      checks: write
+      issues: write
+      # npm trusted publishing trades the job's OIDC token for a publish token
+      id-token: write
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7.0.1
@@ -231,7 +240,7 @@ jobs:
         run: pnpm auto shipit -vv
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          NPM_TOKEN: ${{ github.event.pull_request.number && secrets.NPM_TOKEN }}
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
           PROTECTED_BRANCH_REVIEWER_TOKEN: ${{ secrets.GH_TOKEN }}
           PR: ${{ github.event.pull_request.number }}
 
@@ -243,6 +252,7 @@ jobs:
       !contains(github.event.head_commit.message, 'ci skip') &&
       !contains(github.event.head_commit.message, 'skip ci')
     needs: [build, test]
+    permissions: *release-permissions
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7.0.1
@@ -262,6 +272,6 @@ jobs:
         run: pnpm auto shipit -vv
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          NPM_TOKEN: ${{ github.event.pull_request.number && secrets.NPM_TOKEN }}
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
           PROTECTED_BRANCH_REVIEWER_TOKEN: ${{ secrets.GH_TOKEN }}
           PR: ${{ github.event.pull_request.number }}
