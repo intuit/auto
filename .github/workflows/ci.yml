@@ -210,7 +210,11 @@ jobs:
       !contains(github.event.head_commit.message, 'ci skip') &&
       !contains(github.event.head_commit.message, 'skip ci') &&
       github.event_name == 'pull_request' &&
-      contains(github.event.pull_request.labels.*.name, 'canary')
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      (
+        (github.event.action == 'labeled' && github.event.label.name == 'canary') ||
+        (github.event.action == 'synchronize' && contains(github.event.pull_request.labels.*.name, 'canary'))
+      )
     needs: [build, test]
     # Replaces the workflow's permissions, so it repeats them
     permissions: &release-permissions
