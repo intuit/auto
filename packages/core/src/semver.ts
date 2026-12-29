@@ -1,5 +1,6 @@
 import type { ReleaseCalculationOptions } from "./types";
 import { z } from "zod";
+import { colorPalette } from "./label-colors";
 
 export type VersionLabel =
   | SEMVER.major
@@ -66,7 +67,7 @@ const patchLabel: ILabelDefinition = {
   changelogTitle: "🐛 Bug Fix",
   description: "Increment the patch version when merged",
   releaseType: SEMVER.patch,
-  color: "#870048",
+  color: colorPalette.patch,
 };
 
 export const defaultLabels: ILabelDefinition[] = [
@@ -75,62 +76,62 @@ export const defaultLabels: ILabelDefinition[] = [
     changelogTitle: "💥 Breaking Change",
     description: "Increment the major version when merged",
     releaseType: SEMVER.major,
-    color: "#C5000B",
+    color: colorPalette.major,
   },
   {
     name: "minor",
     changelogTitle: "🚀 Enhancement",
     description: "Increment the minor version when merged",
     releaseType: SEMVER.minor,
-    color: "#F1A60E",
+    color: colorPalette.minor,
   },
   patchLabel,
   {
     name: "skip-release",
     description: "Preserve the current version when merged",
     releaseType: "skip",
-    color: "#bf5416",
+    color: colorPalette.skip,
   },
   {
     name: "release",
     description: "Create a release when this pr is merged",
     releaseType: "release",
-    color: "#007f70",
+    color: colorPalette.notes,
   },
   {
     name: "internal",
     changelogTitle: "🏠 Internal",
     description: "Changes only affect the internal API",
     releaseType: "none",
-    color: "#696969",
+    color: colorPalette.notes,
   },
   {
     name: "documentation",
     changelogTitle: "📝 Documentation",
     description: "Changes only affect the documentation",
     releaseType: "none",
-    color: "#cfd3d7",
+    color: colorPalette.maintenance,
   },
   {
     name: "tests",
     changelogTitle: "🧪 Tests",
     description: "Add or improve existing tests",
     releaseType: "none",
-    color: "#ffd3cc",
+    color: colorPalette.maintenance,
   },
   {
     name: "dependencies",
     changelogTitle: "🔩 Dependency Updates",
     description: "Update one or more dependencies version",
     releaseType: "none",
-    color: "#8732bc",
+    color: colorPalette.notes,
   },
   {
     name: "performance",
     changelogTitle: "🏎 Performance",
     description: "Improve performance of an existing feature",
     releaseType: SEMVER.patch,
-    color: "#f4b2d8",
+    color: colorPalette.improvements,
   },
 ];
 

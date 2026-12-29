@@ -7,6 +7,9 @@ import type { IAllContributorsPluginOptions } from "./plugins/all-contributors";
 
 const npmOptions: INpmConfig = {
   exact: true,
+  // Publishing goes through npm trusted publishing (OIDC), so there's no
+  // NPM_TOKEN to write into ~/.npmrc
+  setRcToken: false,
 };
 
 const allContributorsOptions: IAllContributorsPluginOptions = {

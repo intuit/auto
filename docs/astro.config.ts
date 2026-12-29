@@ -47,9 +47,9 @@ const command = (name: string) => ({
 export default defineConfig({
   site: "https://intuit.github.io",
   base,
-  // "docs/welcome/getting-started.html", like the old Next export, so GitHub
-  // Pages serves every page both with and without the ".html". Unlike "file",
-  // "preserve" leaves the ".html" off the links Starlight writes.
+  // "docs/welcome/getting-started/index.html". GitHub Pages redirects a bare
+  // path, which is how the old site linked its pages, to "<path>/" and serves
+  // that file. Old URLs ending in ".html" are no longer served.
   build: { format: "directory" },
   // trailingSlash: "never",
   trailingSlash: "ignore",
@@ -136,7 +136,6 @@ export default defineConfig({
         // Starlight's heading links and code markup like the docs pages
         processedDirs: ["../plugins"],
       },
-      // routeMiddleware: "./src/route-data.mjs",
       // The docs design has no "On this page" column
       tableOfContents: false,
       components: {
